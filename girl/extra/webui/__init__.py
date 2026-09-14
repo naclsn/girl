@@ -17,6 +17,7 @@ _logger = getLogger(__name__)
 _STATIC_ROOT = PurePath(__file__).parent / "static"
 
 
+# notif is external to the Webui class so it /can/ be used by itself (eg custom front)
 async def notif(world: World, req: Request):
     res = web.WebSocketResponse()
     assert req._req, "not a real request? (crafted or replayed?)"
@@ -68,12 +69,12 @@ class Webui:
         self._favicon_path = favicon_path and str(favicon_path)
 
         app.web.event(bind, "GET", f"{subpath}/{{file:(?:[^/]*)?}}")(self._serve)
+        app.web.event(bind, "GET", f"{subpath}/-/notif")(self._notif)
         app.web.event(bind, "GET", f"{subpath}/-/sitelocal.json")(self._sitelocal)
         app.web.event(bind, "GET", f"{subpath}/-/api/handlers")(self._api_handlers)
         app.web.event(bind, "GET", f"{subpath}/-/api/events")(self._api_events)
         app.web.event(bind, "GET", f"{subpath}/-/api/data")(self._api_data)
         app.web.event(bind, "GET", f"{subpath}/-/api/tags")(self._api_tags)
-        app.web.event(bind, "GET", f"{subpath}/-/notif")(notif)
 
     @property
     def sitelocal(self):
@@ -95,6 +96,11 @@ class Webui:
             file = self._favicon_path
             _logger.info(f"now: {file}")
         return req.respond(file=_STATIC_ROOT / file)
+
+    def _notif(self, world: World, req: Request):
+        "wrapper for /notif to also have the tags"
+        world.tag(*self._tags)
+        return notif(world, req)
 
     async def _sitelocal(self, world: World, req: Request):
         world.tag(*self._tags)
