@@ -75,7 +75,7 @@ class _AppHooks:
     def __init__(self):
         self.start = _Hook[*()]("start")
         """Triggered when the app starts, after @ :meth:`App.ready`;
-        contrary to @ :meth:`App.ready` exceptions are ignored.
+        contrary to @ :meth:`App.ready`, exceptions are ignored.
         """
         self.submit = _Hook[str, str, float, set[str]]("submit")
         """Triggered when finishing a "real event" run, after storage.

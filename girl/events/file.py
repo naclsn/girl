@@ -15,6 +15,7 @@ from asyncinotify import Watch
 
 from .. import app
 from ..world import World
+from .base import AlreadyObservedError
 from .base import Base
 from .base import Handler
 
@@ -55,7 +56,7 @@ class Path(type(StdPath())):
     _world: World | None = None
 
     def read_bytes(self):
-        if self._world and self._world._pacifier and not self._world._pacifier.is_new:
+        if self._world and not self._world._is_new:
             return self._world.app.store.load(self._world, str(self.resolve()))
 
         data = super().read_bytes()
@@ -135,6 +136,7 @@ class EventsFile(Base):
 
         def adder(fn: _FileHandler_):
             if id in self._handlers:
+                raise AlreadyObservedError(__class__, id)
                 raise ValueError("event already observed")
 
             if self._inotify is None:

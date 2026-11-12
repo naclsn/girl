@@ -18,19 +18,31 @@ _logger = getLogger(__name__)
 
 
 class PacifierLike(Protocol):
-    """TODO"""
+    """Use to hook into a run.
 
-    @property
-    def is_new(self) -> bool:
-        """ """
+    If an object implementing this protocol is handed to :class:`World`
+    at init, the various methods will be called back at key points.
+    """
+
+    def storing(self, world: "World", key: str, ts: float, data: bytes, /):
+        """Is called after a store operation.
+
+        For example after reading a file: key is the file name and
+        data is the content of the file.
+
+        Because it was already store, it cannot be affected anymore ofc.
+        """
         ...
 
-    def storing(self, world: "World", key: str, ts: float, data: bytes):
-        """ """
-        ...
+    def loading(self, world: "World", key: str, ts: float, data: bytes, /) -> bytes:
+        """Is called after a load operation.
 
-    def loading(self, world: "World", key: str, ts: float, data: bytes) -> bytes:
-        """ """
+        For example after reading a file: key is the file name and
+        data is the content of the file.
+
+        The result from this function replaces what would have been
+        return from the backing store. Return :param:`data` for no-op.
+        """
         ...
 
     def performing(
@@ -40,7 +52,23 @@ class PacifierLike(Protocol):
         *args: ...,
         **kwargs: ...,
     ) -> ...:
-        """if returns None then call site gets to decide on sane default"""
+        """Is called **instead** of a world operation.
+
+        For example instead of actually writing to filesystem,
+        this is called with :param:`fn` set to the actual underlying
+        :meth:`events.file.Path.write_bytes`.
+
+        If returns None then call site gets to decide on sane default.
+
+        :param:`fn` is both the function to call to perform the action
+        **and** the function from which :meth:`performing` is called.
+        To be no-op, call ``fn`` while making sure to prevent recursion:
+
+            world._pacifier = None
+            r = fn(*args, **kwargs)
+            world._pacifier = self
+            return r
+        """
         ...
 
 
@@ -61,15 +89,18 @@ class World:
 
         id = 'GET /hi/{name}'  # @app.web.event('GET', '/hi/{name}')
         runid = 'some-prior-run'  # maybe with app.store.listruns
-        async with World(app, id, TODO, runid=runid) as world:
+        async with World(app, id, hack, runid=runid) as world:
             await handler.fake(world)  # note: no crafted payload
+
+    If :param:`runid` is provided, it **must** be an existing prior run
+    (with associated data in store); it is not explicitely checked here.
 
     For the meaning and use of the ``pacifier`` parameter, see
     :class:`PacifierLike`. It correspond to the protocol that the
     argument must implement.
     """
 
-    __slots__ = ("app", "id", "runid", "_pacifier", "web", "file")
+    __slots__ = ("app", "id", "runid", "_pacifier", "_is_new", "web", "file")
 
     def __init__(
         self,
@@ -83,6 +114,15 @@ class World:
 
         self.id = id
         self.runid = runid or generate_slug(app.settings.get("slug_pattern"))
+        # if `runid` is not given, then it is a 'new run' as in there isn't a
+        # single associated entry in store for the newly generated `self.runid`;
+        # this is detached from pacifier: you could have
+        # - a new genuine normal run (is_new, no pacifier)
+        # - a 'traced' new genuine run (is_new, has pacifier)
+        # - a replayed run (not is_new, no pacifier)
+        # - a 'traced' replayed run (not is_new, has pacifier)
+        # `is_new` can basically also be read as "can store" or "cannot load"
+        self._is_new = runid is None
         self._pacifier = pacifier
 
         self.file = _WorldFileProxy(self)
@@ -188,6 +228,7 @@ class _WorldWebProxy:
         self._world = world
         self._inner = None
 
+    @property
     def _sess(self):
         """Directly retrieve the :class:`aiohttp.ClientSession`.
 
@@ -214,7 +255,7 @@ class _WorldWebProxy:
                 **kwargs,
             )
         else:
-            (await self._sess().request(method, url, **kwargs)).close()
+            (await self._sess.request(method, url, **kwargs)).close()
 
     @_proxies(aiohttp.ClientSession.request)
     async def request_bytes(self, method: ..., url: ..., **kwargs: ...) -> bytes:
@@ -234,7 +275,7 @@ class _WorldWebProxy:
         params = json.dumps(kwargs).encode()
         self._world.app.store.store(self._world, f"{method} {url} *params*", params)
 
-        async with self._sess().request(method, url, **kwargs) as r:
+        async with self._sess.request(method, url, **kwargs) as r:
             data = await r.read()
         self._world.app.store.store(self._world, f"{method} {url}", data)
         return data

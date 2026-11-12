@@ -1,14 +1,15 @@
 import asyncio
 from collections.abc import Awaitable
 from collections.abc import Iterable
-from datetime import datetime
 from datetime import date
+from datetime import datetime
 from logging import getLogger
 from typing import Callable
 from typing import TypeVar
 
 from .. import app
 from ..world import World
+from .base import AlreadyObservedError
 from .base import Base
 from .base import Handler
 
@@ -43,7 +44,7 @@ DAYS = [
 
 
 class _Schedule:
-    __slots__ = ("_minutes", "_hours", "_days", "_months", "_wdays", "_after", "_before")
+    __slots__ = "_minutes", "_hours", "_days", "_months", "_wdays", "_after", "_before"
 
     @staticmethod
     def _valid(it: int | Iterable[int], r: range, unit: str) -> list[int]:
@@ -207,15 +208,13 @@ class EventsCron(Base):
         Limitation: because the crontab line is used as a friendly id,
         two handlers cannot have the same exact schedule.
         """
-
-
         sched = _Schedule(minutes, hours, days, months, after, before)
 
         id = str(sched)
 
         def adder(fn: _CronHandler_):
             if id in self._handlers:
-                raise ValueError("event already observed")
+                raise AlreadyObservedError(__class__, id)
 
             self._handlers[id] = Handler(id, fn, EventsCron._fake)
             self._scheds.append((sched, self._handlers[id]))

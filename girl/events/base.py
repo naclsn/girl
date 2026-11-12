@@ -45,7 +45,7 @@ class Handler(Generic[_Fn_]):
         """Trigger a "fake" run.
 
         Meant to be called with either a world with an existing runid
-        (to replay the same event) or with a crafted payload (for
+        (to replay the same event) or (xor) with a crafted payload (for
         a made-up run).
 
         :meth:`fake` is pimpl fulfilled by the event engine this handler
@@ -57,7 +57,16 @@ class Handler(Generic[_Fn_]):
         See :class:`World` for manually constructing one, and the
         ``pacifier`` argument.
         """
+        # is new (xor) has payload
+        assert world._is_new != payload is None, "run has nothing to work with"
         return await self._fake(world, payload, self.fn)
+
+
+class AlreadyObservedError(Exception):
+    def __init__(self, events: "type[Base]", id: str):
+        super().__init__()
+        self.events = events
+        self.id = id
 
 
 class Base(ABC):
@@ -82,6 +91,13 @@ class Base(ABC):
 
         May be used as a decorator. Ideally this very method signature
         is overridden by the implementation.
+
+        Event may be unique in some criteria: for example two web
+        handlers cannot be registers for a same exact endpoint
+        (host+path pair). If such duplication happens, :meth:`event`
+        must raise :class:`AlreadyObservedError`.
+
+        :raises: AlreadyObservedError
         """
 
     @abstractmethod

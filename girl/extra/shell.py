@@ -1,4 +1,12 @@
-""""""
+"""
+Usage::
+
+    from girl import extra
+    app.file.event(Path(__file__).parent, "shell")(extra.shell)
+    app.web.event("localhost:8080", "GET", "/shell")(extra.shell)
+
+See the documentation of :func:`shell` directly.
+"""
 
 import asyncio
 import json
@@ -29,7 +37,7 @@ async def shell(world: World, file: Path, /) -> None: ...
 
 
 async def shell(world: World, arg: Request | Path, /) -> web.StreamResponse | None:
-    """ """
+    """Shorthand (retro compat). See :class:`Shell` instead."""
     # passing `None` is an undocument retro compatibility hack for convenience
     o = Shell(None)  # pyright: ignore[reportArgumentType]
     if isinstance(arg, Request):
@@ -39,7 +47,32 @@ async def shell(world: World, arg: Request | Path, /) -> web.StreamResponse | No
 
 
 class Shell:
-    """ """
+    """A shell, sure.
+
+    This can be used to expose a shell accessible through various means:
+
+    - with file events create a socket/FIFO/.. and talk through it
+    - with web events use a web socket to talk
+
+    Of course through a FIFO you are interacting blind (no response).
+    Commands are sent one per line/msg as JSON lists: the first item
+    of the list is a string identifying the procedure to call, the
+    reste are arguments. The response is also a JSON on a single line
+    which content depends on the procedure called.
+
+    For example::
+
+        nc -Ul ./shell
+        # or
+        socat UNIX-LISTEN:./shell READLINE
+        # then
+        ["interact"]
+        >>>
+
+    Note that atow it exposes all procedures in :mod:`extra.procs`,
+    which are for some powerfull and potentially destructives.
+    (TODO: allowlist/denylist.)
+    """
 
     __slots__ = ("_procs", "_file_means")
 

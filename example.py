@@ -18,7 +18,14 @@ logger = logging.getLogger(__name__)
 app = App(Store(BackendSqlite("ex.sqlite")))
 # app.file.event(Path(__file__).parent, "shell")(extra.shell.shell)
 extra.Shell(app, file_dirpath=Path(__file__).parent, file_glob="file")
-extra.Webui(app, "localhost:8090", "/webui", basic_auth_passwd="coucou")
+extra.Webui(
+    app,
+    "localhost:8090",
+    "/webui",
+    tags={"webui"},
+    basic_auth_passwd="coucou",
+    notif_limit=50,
+)
 
 
 @app.web.event("localhost:8080", "GET", "/hi")
@@ -32,6 +39,7 @@ async def hi(world: World, req: Request):
 
 @app.web.event("localhost:8080", "GET", "/proj")
 async def proj(world: World, req: Request):
+    world.tag("proj")
     # return req.respond(body=world.file("pyproject.toml").read_bytes())
     f = world.file("pyproject.toml")
     b = f.read_bytes()

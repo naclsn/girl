@@ -16,6 +16,7 @@ from yarl import URL  # XXX: transitive dep
 
 from .. import app
 from ..world import World
+from .base import AlreadyObservedError
 from .base import Base
 from .base import Handler
 
@@ -119,20 +120,30 @@ class Request:
         ):
             raise ValueError("need at most one of 'body', 'text', 'json' or 'file'")
 
+        head = jsonn.dumps(headers or {}).encode()
+        self._world.app.store.store(self._world, "*response-head*", head)
+
         if file is not None:
+            filename = str(file).encode()
+            self._world.app.store.store(self._world, "*response-file*", filename)
             return web.FileResponse(file)
 
+        content_type = None if text is None else "text/plain"
         if json is not Request._MISSING:
+            content_type = "application/json"
             text = jsonn.dumps(json)
         if text is not None:
             body = text.encode()
+        if "content-type" in map(str.lower, headers or ()):
+            content_type = None
 
+        self._world.app.store.store(self._world, "*response-body*", body or b"")
         return web.Response(
             body=body,
             status=status,
             reason=reason,
             headers=headers,
-            content_type=None if json is Request._MISSING else "application/json",
+            content_type=content_type,
         )
 
     @classmethod
@@ -247,7 +258,7 @@ class EventsWeb(Base):
 
         def adder(fn: _HttpHandler_):
             if id in self._handlers:
-                raise ValueError("event already observed")
+                raise AlreadyObservedError(__class__, id)
 
             ret_fn = fn  # HACK: circumvent type narrowing being dum
 
@@ -298,7 +309,7 @@ class EventsWeb(Base):
     @staticmethod
     async def _fake(world: World, payload: bytes | None, fn: HttpHandler):
         if payload is None:
-            assert world._pacifier and not world._pacifier.is_new
+            assert not world._is_new
             req = Request._from_storage(world)
         else:
             req = Request._from_bytes(world, payload)

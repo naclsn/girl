@@ -1,9 +1,12 @@
 """"""
 
 from base64 import b64decode
+from collections.abc import Awaitable
+from collections.abc import Callable
 from collections.abc import Iterable
 from logging import getLogger
 from pathlib import PurePath
+from typing import Literal
 
 from aiohttp import web
 
@@ -49,24 +52,48 @@ class Webui:
         /,
         *,
         tags: Iterable[str] = (),
+        # if provided, basic auth will cover the following endpoints:
+        #  - /-/api/data (if allowed)
+        #  - /-/api/replay (if allowed)
+        #  - /-/api/inject (if allowed)
         basic_auth_passwd: str | None = None,
         # by default, queries go [now-that .. now]; this includes:
         #  - the initial query at page load
         #  - force searches with no given min_ts
         query_default_backrange: float = 60 * 60 * 24,
+        # these tags will be added by default to the search filters;
+        # they can then be edited just like any other added manually
+        initial_search_tags: Iterable[str] = (),
         # how many notifs will be at most put in the feed's list
         notif_limit: int = 500,
-        # renames title
+        # whether or not to use a web socket for live feed
+        # (this does not close the /-/notif endpoint)
+        notif_web_socket: bool = True,
+        # rename page (browser tab) title
         app_name: str = "app",
+        # not implemented
         favicon_path: str | PurePath | None = None,
+        # allow obtaining all data from a run
+        allow_data: bool = True,
+        # possible to replay a run from webui; if it has an *exception*
+        # then either replay from scratch or replay with same data
+        allow_replay: bool = True,  # TODO
+        # more powerfull than allow_replay, essentially remote code exec
+        # (within the confins of existing event handlers)
+        allow_inject: bool = True,  # TODO
     ):
         self._subpath = subpath
-        self._tags = list(tags)
+        self._tags = set(tags)
         self._basic_auth_passwd = basic_auth_passwd
         self._query_default_backrange = query_default_backrange
+        self._initial_search_tags = set(initial_search_tags)
         self._notif_limit = notif_limit
+        self._notif_web_socket = notif_web_socket
         self._app_name = app_name
         self._favicon_path = favicon_path and str(favicon_path)
+        self._allow_data = allow_data
+        self._allow_replay = allow_replay
+        self._allow_inject = allow_inject
 
         app.web.event(bind, "GET", f"{subpath}/{{file:(?:[^/]*)?}}")(self._serve)
         app.web.event(bind, "GET", f"{subpath}/-/notif")(self._notif)
@@ -80,13 +107,49 @@ class Webui:
     def sitelocal(self):
         return {
             "subpath": self._subpath,
-            "tags": self._tags,
+            "tags": list(self._tags),
             "basic_auth_passwd": self._basic_auth_passwd is not None,
             "query_default_backrange": self._query_default_backrange,
+            "initial_search_tags": list(self._initial_search_tags),
             "notif_limit": self._notif_limit,
+            "notif_web_socket": self._notif_web_socket,
             "app_name": self._app_name,
             "favicon_path": self._favicon_path,
+            "allow_data": self._allow_data,
+            "allow_replay": self._allow_replay,
+            "allow_inject": self._allow_inject,
         }
+
+    @staticmethod
+    def _auth(realm: Literal["data", "replay", "inject"]):
+        def w(m: Callable[[Webui, World, Request], Awaitable[web.StreamResponse]]):
+            async def w(self: Webui, world: World, req: Request):
+                world.tag(*self._tags)
+
+                if not getattr(self, f"_allow_{realm}", False):
+                    world.tag("prohibited")
+                    return req.respond(status=403)
+
+                if self._basic_auth_passwd:
+                    auth = req.header("Authorization")
+                    if not auth or not "basic " == auth[:6].lower():
+                        return req.respond(
+                            headers={"WWW-Authenticate": f'Basic realm="{realm}"'},
+                            status=401,
+                        )
+                    _, _, passwd = b64decode(auth[6:]).decode().partition(":")
+                    if passwd != self._basic_auth_passwd:
+                        world.tag("denied")
+                        return req.respond(status=403)
+
+                return await m(self, world, req)
+
+            # functools.wraps breaks everything...
+            for n in {"doc", "name", "qualname", "annotations", "annotate"}:
+                setattr(w, f"__{n}__", getattr(m, f"__{n}__", None))
+            return w
+
+        return w
 
     async def _serve(self, world: World, req: Request):
         world.tag(*self._tags)
@@ -97,10 +160,10 @@ class Webui:
             _logger.info(f"now: {file}")
         return req.respond(file=_STATIC_ROOT / file)
 
-    def _notif(self, world: World, req: Request):
+    async def _notif(self, world: World, req: Request):
         "wrapper for /notif to also have the tags"
         world.tag(*self._tags)
-        return notif(world, req)
+        return await notif(world, req)
 
     async def _sitelocal(self, world: World, req: Request):
         world.tag(*self._tags)
@@ -136,19 +199,8 @@ class Webui:
             }
         )
 
+    @_auth("data")
     async def _api_data(self, world: World, req: Request):
-        world.tag(*self._tags)
-        if self._basic_auth_passwd:
-            auth = req.header("Authorization")
-            if not auth or not "basic " == auth[:6].lower():
-                return req.respond(
-                    headers={"WWW-Authenticate": 'Basic realm="data"'},
-                    status=401,
-                )
-            _, _, passwd = b64decode(auth[6:]).decode().partition(":")
-            if passwd != self._basic_auth_passwd:
-                return req.respond(status=403)
-
         runid = req.rel_url.query["runid"]
         run = await procs.lsdata(runid, app=world.app)
         return req.respond(
