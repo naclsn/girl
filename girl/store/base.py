@@ -82,9 +82,9 @@ class Base(ABC):
         """List stored runs with a shallow structures.
 
         The filtering arguments are always given.
-        Runs should be filtered akin to::
+        Runs should be filtered to verify::
 
-            min_ts <= run.ts < max_ts
+            min_ts <= run.ts <= max_ts
             and (not any_tag or any_tag & run.tags)
 
         ``min_ts < max_ts`` is always verified. ``min_ts`` can be 0 and
@@ -269,8 +269,10 @@ class Store:
             run = self._ongoing.pop((world.id, world.runid))
             total = sum(len(data) for _, data in run.data.values())
             _logger.info(f"flush {world!r} {len(run.data)} items {total} bytes")
-            await self._backend.storerun(world.id, world.runid, run)
-            await world.app.hook.submit.trigger(world.id, world.runid, run.ts, run.tags)
+            assert world.runid == run.runid
+            await self._storerun(world.id, world.runid, run)
+            app = world.app
+            await app.hook.submit.trigger(app, world.id, world.runid, run.ts, run.tags)
 
     async def loadrun(self, runid: str):
         """Public interface to load all the data of a saved run.

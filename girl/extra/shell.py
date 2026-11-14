@@ -2,7 +2,11 @@
 
 import asyncio
 import json
+from collections.abc import Container
+from collections.abc import Iterable
 from logging import getLogger
+from pathlib import PurePath
+from typing import Literal
 from typing import overload
 
 from aiohttp import WSMsgType
@@ -24,17 +28,87 @@ async def shell(world: World, req: Request, /) -> web.StreamResponse: ...
 async def shell(world: World, file: Path, /) -> None: ...
 
 
-async def _rpc(req: str, app: App, io: Interact) -> object:
-    rpc: list[str] = json.loads(req)
-    name, *args = rpc
-    return await getattr(procs, name)(*args, app=app, io=io)
-
-
 async def shell(world: World, arg: Request | Path, /) -> web.StreamResponse | None:
     """ """
-
+    # passing `None` is an undocument retro compatibility hack for convenience
+    o = Shell(None)  # pyright: ignore[reportArgumentType]
     if isinstance(arg, Request):
-        req = arg
+        return await o._websocket(world, arg)
+    elif isinstance(arg, Path):
+        return await o._file(world, arg)
+
+
+class Shell:
+    """ """
+
+    __slots__ = ("_procs", "_file_means")
+
+    def __init__(
+        self,
+        app: App,
+        /,
+        *,
+        # these two in combination represent a set of enabled procedures
+        # (from :mod:`procs`) which can be used from a live shell; the
+        # value ``"__all__"`` is expanded to all available named then
+        # the resulting set is ``allow_set - deny_set`` (unknown names
+        # are silently ignored)
+        allow_set: Iterable[str] = ("__all__",),
+        deny_set: Iterable[str] = (),
+        # enable reacting on web events
+        websocket_bind: str | PurePath | None = None,
+        # if websocket_bind is given, this must be specified;
+        # a websocket can then be opened at this endpoint
+        websocket_subpath: str | None = None,
+        # enable reacting on file events
+        file_dirpath: str | PurePath | None = None,
+        # if file_dirpath is given, this must be specified;
+        # files matching this glob within dirpath will be ack
+        file_glob: str | None = None,
+        # if file_path is given, these means will be available;
+        # note that only socket is bi-directional of course
+        file_means: Container[Literal["socket", "fifo", "plain"]] = {
+            "socket",
+            "fifo",
+        },  # pyright: ignore[reportCallInDefaultInitializer]
+    ):
+        every = procs.known_procs()
+        allow = set(allow_set)
+        if "__all__" in allow:
+            allow.remove("__all__")
+            allow.update(every)
+        deny = set(deny_set)
+        if "__all__" in deny:
+            deny.remove("__all__")
+            deny.update(every)
+        self._procs = (allow - deny) & every
+
+        self._file_means = file_means
+        # passing `None` is an undocument retro compatibility hack for convenience
+        if app is None:  # pyright: ignore[reportUnnecessaryComparison]
+            return  # pyright: ignore[reportUnreachable]
+
+        if websocket_bind:
+            if not websocket_subpath:
+                raise TypeError("missing required argument 'websocket_subpath'")
+            app.web.event(websocket_bind, "GET", websocket_subpath)(self._websocket)
+
+        if file_dirpath:
+            if not file_glob:
+                raise TypeError("missing required argument 'file_glob'")
+            if not file_means:
+                raise ValueError("reacting to file event but no mean left")
+            app.file.event(file_dirpath, file_glob)(self._file)
+
+    async def _rpc(self, req: str, app: App, io: Interact) -> object:
+        rpc: list[str] = json.loads(req)
+        name, *args = rpc
+        if name not in self._procs:
+            return f"method not allowed: {name!r}"
+        else:
+            return await getattr(procs, name)(*args, app=app, io=io)
+
+    async def _websocket(self, world: World, req: Request) -> web.StreamResponse:
         res = web.WebSocketResponse()
         assert req._req, "not a real request? (crafted or replayed?)"
         await res.prepare(req._req)
@@ -45,22 +119,21 @@ async def shell(world: World, arg: Request | Path, /) -> web.StreamResponse | No
             async for msg in res:
                 match msg.type:
                     case WSMsgType.TEXT | WSMsgType.BINARY:
-                        await res.send_json(await _rpc(str(msg.data), world.app, io))
+                        ans = await self._rpc(str(msg.data), world.app, io)
+                        await res.send_json(ans)
                     case WSMsgType.ERROR:
                         _logger.warning("websocket exception %s", res.exception())
                     case _:
                         pass
 
-        except:
+        finally:
             await res.close()
-            raise
 
         _logger.info("websocket connection terminated")
         return res
 
-    elif isinstance(arg, Path):
-        file = arg
-        if file.is_socket():
+    async def _file(self, world: World, file: Path) -> None:
+        if "socket" in self._file_means and file.is_socket():
             try:
                 r, w = await asyncio.open_unix_connection(file)
             finally:
@@ -70,15 +143,20 @@ async def shell(world: World, arg: Request | Path, /) -> web.StreamResponse | No
             io = Interact(r.readline, lambda data: w.write(data) or w.drain())
             try:
                 async for line in r:
-                    line = line.decode().strip()
-                    w.write(f"{json.dumps(await _rpc(line, world.app, io))}\n".encode())
+                    ans = await self._rpc(line.decode().strip(), world.app, io)
+                    w.write(f"{json.dumps(ans)}\n".encode())
                     await w.drain()
 
             finally:
                 w.close()
             _logger.info("unix socket connection terminated")
 
-        elif file.is_fifo():
+        elif (
+            "fifo" in self._file_means
+            and file.is_fifo()
+            or "plain" in self._file_means
+            and file.is_file()
+        ):
             try:
                 pipe = file.open()
                 r = asyncio.StreamReader()
@@ -91,8 +169,7 @@ async def shell(world: World, arg: Request | Path, /) -> web.StreamResponse | No
             ix = Interact(r.readline, None)
             try:
                 async for line in r:
-                    line = line.decode().strip()
-                    ans = json.dumps(await _rpc(line, world.app, ix))
+                    ans = await self._rpc(line.decode().strip(), world.app, ix)
                     _logger.info("query: %s, ans: %s", line.strip(), ans)
 
             finally:
@@ -101,5 +178,10 @@ async def shell(world: World, arg: Request | Path, /) -> web.StreamResponse | No
                 pipe.close()
 
         else:
-            _logger.info("unsupported shell file type %s", file.stat())
+            _logger.info(
+                "unsupported shell file type %s %s, available means: %s",
+                file,
+                file.stat(),
+                self._file_means,
+            )
             file.unlink()

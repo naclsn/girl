@@ -1,3 +1,5 @@
+from bisect import bisect_left
+from bisect import bisect_right
 from copy import deepcopy
 
 from .base import Base
@@ -12,16 +14,21 @@ class BackendMemory(Base):
     """
 
     def __init__(self):
-        self._runs = dict[str, dict[str, RunInfoFull]]()
+        self._runs_by_id_sorted_ts = dict[str, list[RunInfoFull]]()
+        self._runs_by_runid = dict[str, RunInfoFull]()
         self._tags = set[str]()
 
     async def storerun(self, id: str, runid: str, run: RunInfoFull):
-        self._runs.setdefault(id, {})[runid] = run
+        ls = self._runs_by_id_sorted_ts.setdefault(id, [])
+        at = len(ls)
+        while at and run.ts < ls[at - 1].ts:
+            at -= 1
+        ls.insert(at, run)
+        self._runs_by_runid[runid] = run
         self._tags.update(run.tags)
 
     async def loadrun(self, runid: str):
-        bag = next(runs for runs in self._runs.values() if runid in runs)
-        return deepcopy(bag[runid])
+        return deepcopy(self._runs_by_runid[runid])
 
     async def listruns(
         self,
@@ -31,10 +38,13 @@ class BackendMemory(Base):
         max_ts: float,
         any_tag: set[str],
     ):
+        runs = self._runs_by_id_sorted_ts.get(id, [])
+        before = bisect_left(runs, min_ts, key=lambda run: run.ts)
+        after = bisect_right(runs, max_ts, key=lambda run: run.ts)
         return [
-            RunInfoPartial(run.ts, runid, run.tags)
-            for runid, run in self._runs.get(id, {}).items()
-            if min_ts <= run.ts < max_ts and (not any_tag or any_tag & run.tags)
+            RunInfoPartial(run.ts, run.runid, run.tags)
+            for run in runs[before:after]
+            if not any_tag or any_tag & run.tags
         ]
 
     async def knowntags(self):

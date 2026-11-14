@@ -27,6 +27,7 @@ class Handler(Generic[_Fn_]):
 
     The original function can be accessed with :attr:`fn`.
     """
+
     __slots__ = ("id", "fn", "_fake")
 
     def __init__(

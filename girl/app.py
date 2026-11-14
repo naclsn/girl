@@ -10,7 +10,6 @@ from typing import TypeVarTuple
 
 import aiohttp
 import aiohttp.abc
-import aiohttp.helpers
 import aiohttp.typedefs
 
 from .events import EventsCron
@@ -28,11 +27,13 @@ class _Hook(Generic[*_P]):
     see :class:`_AppHooks`.
     """
 
+    __slots__ = ("name", "_cbs")
+
     def __init__(self, name: str):
         self.name = name
-        self._cbs = set[Callable[[*_P], Awaitable[None]]]()
+        self._cbs = set[Callable[["App", *_P], Awaitable[None]]]()
 
-    def __call__(self, cb: Callable[[*_P], Awaitable[None]]):
+    def __call__(self, cb: Callable[["App", *_P], Awaitable[None]]):
         """Register a callback for this hook.
 
         If using a custom class with ``__call__`` op, the class
@@ -41,7 +42,7 @@ class _Hook(Generic[*_P]):
         self._cbs.add(cb)
         return cb
 
-    def remove(self, cb: Callable[[*_P], Awaitable[None]]):
+    def remove(self, cb: Callable[["App", *_P], Awaitable[None]]):
         """Remove a callback.
 
         This works by python object identity (ie it must be
@@ -50,12 +51,13 @@ class _Hook(Generic[*_P]):
         """
         self._cbs.remove(cb)
 
-    async def trigger(self, *ar: *_P):
+    async def trigger(self, app: "App", *ar: *_P):
         """Trigger the hook. Every registered callback are invoked.
 
         This should not be done manually outside library code.
         """
-        r = await asyncio.gather(*(it(*ar) for it in self._cbs), return_exceptions=True)
+        co = [it(app, *ar) for it in self._cbs]
+        r = await asyncio.gather(*co, return_exceptions=True)
         for err in filter(None, r):
             _logger.error(f"in hook {self.name!r}", exc_info=err)
 
@@ -85,6 +87,7 @@ class _AppHooks:
 
 class _AppSettings_WorldWeb(TypedDict, total=False):
     """See :class:`aiohttp.ClientSession`."""
+
     cookies: aiohttp.typedefs.LooseCookies
     headers: aiohttp.typedefs.LooseHeaders
     proxy: aiohttp.typedefs.StrOrURL
@@ -198,7 +201,7 @@ class App:
         async with self.store, self.cron, self.file, self.web:
             await asyncio.gather(*(cb() for cb in self._readies))
 
-            await self.hook.start.trigger()
+            await self.hook.start.trigger(self)
             _logger.info("Running")
             try:
                 h = 0
@@ -214,7 +217,7 @@ class App:
 
             finally:
                 _logger.info("Stopping")
-                await self.hook.stop.trigger()
+                await self.hook.stop.trigger(self)
 
     def run(self, *, debug: bool | None = None):
         """Sync wrapper to :meth:`__call__`."""

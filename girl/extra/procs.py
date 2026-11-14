@@ -20,6 +20,7 @@ from ..world import World
 _logger = getLogger(__name__)
 
 _Afn_ = TypeVar("_Afn_", bound=Callable[..., Awaitable[object]])
+_known_procs = set[str]()
 
 
 def _proc(rfn: _Afn_) -> _Afn_:
@@ -33,8 +34,13 @@ def _proc(rfn: _Afn_) -> _Afn_:
         return await rfn(*a, **ka)
 
     setattr(wfn, "_is_proc", True)
+    _known_procs.add(rfn.__name__)
     r: ... = wfn
     return r
+
+
+def known_procs():
+    return set(_known_procs)
 
 
 class Interact:

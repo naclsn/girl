@@ -16,7 +16,8 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 app = App(Store(BackendSqlite("ex.sqlite")))
-app.file.event(Path(__file__).parent, "shell")(extra.shell)
+# app.file.event(Path(__file__).parent, "shell")(extra.shell.shell)
+extra.Shell(app, file_dirpath=Path(__file__).parent, file_glob="file")
 extra.Webui(app, "localhost:8090", "/webui", basic_auth_passwd="coucou")
 
 
