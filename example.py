@@ -4,21 +4,21 @@
 import logging
 import sys
 
-from girl import App
-from girl import extra
+from girl.app import App
 from girl.events.file import Path
 from girl.events.web import Request
-from girl.store import BackendSqlite
-from girl.store import Store
+from girl.extra.shell import Shell
+from girl.extra.webui import Webui
+from girl.store.base import Store
+from girl.store.sqlite import BackendSqlite
 from girl.world import World
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 app = App(Store(BackendSqlite("ex.sqlite")))
-# app.file.event(Path(__file__).parent, "shell")(extra.shell.shell)
-extra.Shell(app, file_dirpath=Path(__file__).parent, file_glob="file")
-extra.Webui(
+Shell(app, file_dirpath=Path(__file__).parent, file_glob="shell")
+Webui(
     app,
     "localhost:8090",
     "/webui",
@@ -56,7 +56,7 @@ async def moveme(world: World, file: Path):
     assert where
     world.tag(f"dst:{where}")
     logger.info(f"mv {file} {where}")
-    file.rename(where)
+    file.raw.rename(where)
 
 
 @app.cron.event((), (), (), ())  # every minute of every day

@@ -9,6 +9,8 @@ from collections.abc import Iterable
 from datetime import datetime
 from fnmatch import fnmatchcase
 from functools import wraps
+from inspect import isasyncgenfunction
+from inspect import iscoroutinefunction
 from io import TextIOBase
 from io import UnsupportedOperation
 from logging import getLogger
@@ -21,6 +23,8 @@ from typing import Callable
 from typing import TypeVar
 
 from ..app import App
+from ..proxy.file import LoadingFileProxy
+from ..proxy.web import LoadingWebProxy
 from ..world import World
 
 _logger = getLogger(__name__)
@@ -56,7 +60,7 @@ class Interact(TextIOBase, IO[str]):
     """Helper to bridge sync/async IOs.
 
     An :class:`Interact` instance is a pimpl-style read/write file-like
-    object which can be used either async or sync.
+    object which can be used either sync or async.
 
     At creation the instance stores the current thread's event loop.
     Sync ops are delegated back to this loop, respectively:
@@ -85,6 +89,10 @@ class Interact(TextIOBase, IO[str]):
         self._buf = bytearray()
         self._loop = asyncio.get_event_loop()
 
+    # impl in _IOBase will flush() uncontrollably which may deadlock
+    # if io is being dropped, stream might be closed anyways ie just don't
+    def __del__(self): ...
+
     def sync(
         self,
         co: Coroutine[Any, Any, _T_],
@@ -97,8 +105,11 @@ class Interact(TextIOBase, IO[str]):
         be invoking the current thread's loop. This deadlock will not be
         explicitely detected here.
         """
-        if asyncio.get_event_loop() is self._loop:
-            raise BlockingIOError("operation would deadlock the thread")
+        try:
+            if asyncio.get_running_loop() is self._loop:
+                raise BlockingIOError("operation would deadlock the thread")
+        except RuntimeError:
+            pass  # no loop means all good
         return asyncio.run_coroutine_threadsafe(co, self._loop).result(timeout)
 
     def readable(self):
@@ -130,17 +141,19 @@ class Interact(TextIOBase, IO[str]):
         return 0
 
     def writelines(self, lines: Iterable[str]):
-        return super(TextIOBase).writelines(lines)
+        "sync and async safe (only writes to internal buffer)"
+        return super().writelines(lines)
 
     def flush(self):
         "delegates to _loop: don't call on same thread as it was created"
         try:
+            breakpoint()
             self.sync(self.drain())
         except ConnectionError:
             pass
 
     async def drain(self):
-        if self.abwriteflush:
+        if self.abwriteflush and self._buf:
             await self.abwriteflush(bytes(self._buf))
             self._buf.clear()
 
@@ -158,8 +171,7 @@ async def interact(*, app: App, io: Interact):
     io.write("*interactive*\n")
 
     help = Helper(input=io, output=io)  # (default help tries to pager)
-    locs = {"now": datetime.now()}
-    globs = {"app": app, "io": io, "help": help}
+    globs = {"app": app, "io": io, "help": help, "since": datetime.now()}
     while ...:
         try:
             io.write(">>> ")
@@ -186,10 +198,10 @@ async def interact(*, app: App, io: Interact):
                     src += l
                 co = compile_command(src, symbol=sym)
 
-        except EOFError, ConnectionError:
+        except ConnectionError:
             return  # assume we can't write anymore, skip closing message
         except SyntaxError as exc:
-            io.writelines(format_exception(exc))
+            io.writelines(format_exception(exc, limit=0, chain=False))
             await io.drain()
             continue
 
@@ -202,7 +214,7 @@ async def interact(*, app: App, io: Interact):
             ioe = sys.stdin, sys.stdout, sys.stderr
             sys.stdin = sys.stdout = sys.stderr = io
             try:
-                return eval(co, locs, globs)
+                return eval(co, globs)
             finally:
                 sys.stdin, sys.stdout, sys.stderr = ioe
 
@@ -212,15 +224,20 @@ async def interact(*, app: App, io: Interact):
             if r is not None:
                 io.write(repr(r) + "\n")
                 await io.drain()
-                locs["_"] = r
+                globs["_"] = r
         except SystemExit:
             break
+        except ConnectionError:
+            return  # assume we can't write anymore, skip closing message
         except BaseException as exc:
             io.writelines(format_exception(exc))
             await io.drain()
 
-    io.write(f"now exiting interact...\n")
-    await io.drain()
+    try:
+        io.write(f"now exiting interact...\n")
+        await io.drain()
+    except ConnectionError:
+        pass  # can happen eg at shutdown, all good
 
 
 @_proc
@@ -301,10 +318,12 @@ async def lstags(*, app: App):
 
 
 class _RawPdb:
-    """random jank implementing :class:`world.PacifierLike`"""
+    """random jank, breakpoints at every corners"""
 
     def __init__(self, io: Interact):
         self._io = io
+        self.FileProxy = type("FileProxy", (_RawPdb._FileProxy,), {"_pdb": self})
+        self.WebProxy = type("WebProxy", (_RawPdb._WebProxy,), {"_pdb": self})
 
     def _breakpoint(self, *, header: str | None = None):
         d = Pdb(stdin=self._io, stdout=self._io)
@@ -326,63 +345,68 @@ class _RawPdb:
         f = sys._getframe(2)  # '''
         d.set_trace(f)
 
-    def storing(self, _world: "World", key: str, ts: float, _data: bytes):
-        self._breakpoint(header=f"storing {key} @{ts}")
+    class _FileProxy(LoadingFileProxy):
+        _pdb: _RawPdb
 
-    def loading(self, _world: "World", key: str, ts: float, data: bytes) -> bytes:
-        self._breakpoint(header=f"loading {key} @{ts}")
-        return data
+        def read_bytes(self, path: str) -> bytes:
+            call, data = True, b""
+            self._pdb._breakpoint()
+            if call:
+                data = super().read_bytes(path)
+            return data
 
-    def performing(
-        self,
-        world: "World",
-        fn: Callable[..., object],
-        *args: ...,
-        **kwargs: ...,
-    ):
-        self._breakpoint(header=f"performing {fn!r}")
-        world._pacifier = None
-        r = fn(*args, **kwargs)
-        world._pacifier = self
-        return r
+        def write_bytes(self, path: str, data: bytes):
+            call = True
+            self._pdb._breakpoint()
+            if call:
+                super().write_bytes(path, data)
+
+    class _WebProxy(LoadingWebProxy):
+        _pdb: _RawPdb
+
+        async def request_bytes(self, method: ..., url: ..., **kwargs: ...) -> bytes:
+            call, data = True, b""
+            self._pdb._breakpoint()
+            if call:
+                data = await super().request_bytes(method, url, **kwargs)
+            return data
 
 
 @_proc
-async def pdbevent(
+async def pdbrun(
     id: str,
     runid: str | None = None,
-    payload: bytes | str | None = None,
     /,
     *,
     app: App,
     io: Interact,
 ):
-    """Run the run, invoking a fully capable PDB before each operation.
-
-    Only provide one of :param:`runid` or :param:`payload`, not both.
-    """
-    # effectively this is the "is new (xor) has payload" check
-    if runid is None != payload is None:
-        raise ValueError("cannot have both 'runid' and 'payload', must have one")
+    """Run the run, invoking a fully capable PDB before each operation."""
 
     for ev in (app.cron, app.file, app.web):
         if id in ev.handlers():
-            handler = ev.handler(id)
+            fn = ev.handler(id)
             break
     else:
         raise ValueError(f"event handler for {id!r} not found")
-
-    if runid is None and not isinstance(payload, bytes):
-        payload = payload.encode() if payload else b""
-    assert payload is None or isinstance(payload, bytes)
 
     def inner():
         "this gets sent to an isolated thread.."
 
         async def innermore():
             "..which gets its own loop so it can have its own async stuff"
-            async with World(app, id, _RawPdb(io), runid=runid) as world:
-                await handler.fake(world, payload)
+            pdb = _RawPdb(io)
+            async with World(
+                app, id, runid=runid, file_class=pdb.FileProxy, web_class=pdb.WebProxy
+            ) as world:
+                ar: ... = ev.args_from_store(world)
+                if isasyncgenfunction(fn):
+                    async for _ in fn(*ar):
+                        ...
+                elif iscoroutinefunction(fn):
+                    await fn(*ar)
+                else:
+                    assert not "reachable"
 
         # the `io: Interact` will still ask for tasks to be ran on the main thread
         # (which is where its connection was created anyways); so when doing eg a

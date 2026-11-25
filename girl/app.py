@@ -12,10 +12,10 @@ import aiohttp
 import aiohttp.abc
 import aiohttp.typedefs
 
-from .events import EventsCron
-from .events import EventsFile
-from .events import EventsWeb
-from .store import Store
+from .events import cron
+from .events import file
+from .events import web
+from .store.base import Store
 
 _logger = getLogger(__name__)
 
@@ -148,11 +148,11 @@ class App:
         self.hook = _AppHooks()
         self.store = store
         """Backing store for past runs' data."""
-        self.cron = EventsCron(self)
+        self.cron = cron.EventsCron(self)
         """The :class:`EventsCron` event engine."""
-        self.file = EventsFile(self)
+        self.file = file.EventsFile(self)
         """The :class:`EventsFile` event engine."""
-        self.web = EventsWeb(self)
+        self.web = web.EventsWeb(self)
         """The :class:`EventsWeb` event engine."""
         self._readies = set[Callable[[], Awaitable[None]]]()
         self.settings = app_settings or {}

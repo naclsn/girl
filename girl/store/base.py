@@ -6,7 +6,7 @@ from logging import getLogger
 from time import time
 from types import TracebackType
 
-from ..world import World
+from .. import world
 
 _logger = getLogger(__name__)
 
@@ -172,98 +172,88 @@ class Store:
                 run.data[key] = ts, df(data)
         return run
 
-    def store(self, world: World, key: str, data: bytes):
+    def store(self, world: "world.World", key: str, data: bytes):
         """Store ``data`` under ``key`` for the run.
 
         Note that ``data`` is not stored directly but buffered until
         the run ends (or raises).
 
-        The state of the world should be that of an actual run
-        (not replay or injection) that is its :class:`World` object
-        was created without a ``runid`` argument.
+        The :class:`world.World` object would have been created without
+        a ``runid`` argument at all.
 
         This is the public interface, still it is very rarely used
-        directly but rather through "proxies" (see :class:`World`).
+        directly but rather through "proxies" (see
+        :class:`world.World`).
         """
-        assert world._is_new, "weird state: store would override data"
-        ts = time()
+        assert world.is_new, "weird state: store would override data"
 
+        ts = time()
         entries = self._ongoing[world.id, world.runid].data
         if key in entries:
             search_free = (f"{key} ({n})" for n in range(99))
             key = next(nkey for nkey in search_free if nkey not in entries)
         entries[key] = ts, data
 
-        if world._pacifier:
-            _logger.debug(f"store({world!r}, {key!r}): has %s", world._pacifier)
-            world._pacifier.storing(world, key, ts, data)
-
-    def load(self, world: World, key: str) -> bytes:
+    def load(self, world: "world.World", key: str) -> bytes:
         """Load the data stored under ``key`` for this run.
 
         Note that all the data for the run are already loaded and
         buffered in the store.
 
-        The state of the world should be that of a fake event
-        (replay or injection) that is its :class:`World` object
-        was created with a ``runid`` argument.
+        The :class:`world.World` object would have been created with
+        a ``runid`` argument matching an existing run.
 
         This is the public interface, still it is very rarely used
-        directly but rather through "proxies" (see :class:`World`).
+        directly but rather through "proxies" (see
+        :class:`world.World`).
         """
-        assert not world._is_new, "weird state: load woudn't find data"
+        assert not world.is_new, "weird state: load wouldn't find data"
 
         entries = self._ongoing[world.id, world.runid].data
         if key not in entries:
             search_present = (f"{key} ({n})" for n in range(99))
             key = next(nkey for nkey in search_present if nkey in entries)
-        ts, data = entries[key]
-
-        _logger.debug(f"load({world!r}, {key!r}): has %s", world._pacifier)
-        if world._pacifier:
-            data = world._pacifier.loading(world, key, ts, data)
+        _, data = entries[key]
         return data
 
-    def tagrun(self, world: World, tag: str):
+    def tagrun(self, world: "world.World", tag: str):
         """Add a tag to the run.
 
-        The state of the world should be that of an actual run
-        (not replay or injection) that is its :class:`World` object
-        was created without a ``runid`` argument.
+        The :class:`world.World` object would have been created without
+        a ``runid`` argument at all.
 
         This is the public interface, still it is very rarely used
-        directly but rather through "proxies" (see :meth:`World.tag`).
+        directly but rather through "proxies" (see
+        :meth:`world.World.tag`).
         """
-        assert world._is_new, "weird state: store would override tags"
+        assert world.is_new, "weird state: store would override tags"
         self._ongoing[world.id, world.runid].tags.add(tag)
 
-    async def beginrun(self, world: World):
+    async def beginrun(self, world: "world.World"):
         """Called when begining a run (entering the world object).
 
-        - not ``is_new`` (fake event): load and cache all related data;
-        - yes ``is_new`` (real event): not much ig;
+        - not ``is_new``: load and cache all related data;
+        - yes ``is_new``: default-init cache, ts to now;
 
         This is not meant to be used outside library code.
         """
         pair = world.id, world.runid
-        if not world._is_new:
-            _logger.debug(f"beginrun({world!r}): has %s", world._pacifier)
+        if not world.is_new:
             if pair not in self._ongoing:
                 run = await self._loadrun(world.runid)
                 self._ongoing.setdefault(pair, run)
         else:
             self._ongoing.setdefault(pair, RunInfoFull(time(), world.runid, set(), {}))
 
-    async def finishrun(self, world: World):
+    async def finishrun(self, world: "world.World"):
         """Called uppon finishing a run (exiting the world object).
 
-        - not ``is_new`` (fake event): related cache is droped;
-        - yes ``is_new`` (real event): save the run to backend;
+        - not ``is_new``: related cache is droped;
+        - yes ``is_new``: save the run to backend;
 
         This is not meant to be used outside library code.
         """
-        if not world._is_new:
-            _logger.debug(f"finishrun({world!r}): has %s", world._pacifier)
+        if not world.is_new:
             del self._ongoing[world.id, world.runid]
         else:
             run = self._ongoing.pop((world.id, world.runid))

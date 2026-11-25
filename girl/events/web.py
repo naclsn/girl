@@ -1,9 +1,11 @@
 import asyncio
-import inspect
 import json as jsonn
 from collections import defaultdict
 from collections.abc import AsyncGenerator
 from collections.abc import Awaitable
+from functools import cached_property
+from inspect import isasyncgenfunction
+from inspect import iscoroutinefunction
 from logging import getLogger
 from pathlib import Path as StdPath
 from pathlib import PurePath
@@ -15,10 +17,9 @@ from aiohttp import web
 from yarl import URL  # XXX: transitive dep
 
 from .. import app
-from ..world import World
+from .. import world
 from .base import AlreadyObservedError
 from .base import Base
-from .base import Handler
 
 _logger = getLogger(__name__)
 
@@ -52,7 +53,7 @@ class Request:
 
     def __init__(
         self,
-        world: World,
+        world: "world.World",
         method: MethodStr,
         rel_url: URL,
         match_info: dict[str, str],
@@ -68,15 +69,15 @@ class Request:
         self._head = head
         self._body = body
 
-    @property
+    @cached_property
     def body(self):
         return self._body
 
-    @property
+    @cached_property
     def text(self):
         return self.body.decode()
 
-    @property
+    @cached_property
     def json(self):
         return jsonn.loads(self.text)
 
@@ -120,12 +121,7 @@ class Request:
         ):
             raise ValueError("need at most one of 'body', 'text', 'json' or 'file'")
 
-        head = jsonn.dumps(headers or {}).encode()
-        self._world.app.store.store(self._world, "*response-head*", head)
-
         if file is not None:
-            filename = str(file).encode()
-            self._world.app.store.store(self._world, "*response-file*", filename)
             return web.FileResponse(file)
 
         content_type = None if text is None else "text/plain"
@@ -137,7 +133,6 @@ class Request:
         if "content-type" in map(str.lower, headers or ()):
             content_type = None
 
-        self._world.app.store.store(self._world, "*response-body*", body or b"")
         return web.Response(
             body=body,
             status=status,
@@ -147,7 +142,7 @@ class Request:
         )
 
     @classmethod
-    async def _from_aiohttp(cls, world: World, req: web.Request):
+    async def _from_aiohttp(cls, world: "world.World", req: web.Request):
         """Internal constructor for actual aiohttp requests.
 
         Called from aiohttp wrappers (see :meth:`EventsWeb.event`).
@@ -172,11 +167,10 @@ class Request:
         return cls(world, meth, req.rel_url, req.match_info, headers, body, req)
 
     @classmethod
-    def _from_storage(cls, world: World):
+    def _from_storage(cls, world: "world.World"):
         """Internal constructor for a prior run (from storage).
 
-        Called from :meth:`EventsWeb._fake` with no payload, which is
-        handed over to :class:`Handler` (see :meth:`Handler.fake`).
+        Called from :meth:`EventsWeb.args_from_store`.
         """
         meth_url = world.app.store.load(world, "*request-url*")
         match = world.app.store.load(world, "*request-match*")
@@ -189,32 +183,20 @@ class Request:
         meth: ... = meth  # cast str to literal
         return cls(world, meth, URL(rel_url), match_info, headers, body, None)
 
-    @classmethod
-    def _from_bytes(cls, world: World, payload: bytes):
-        """Internal de-serializing constructor for a made-up run.
 
-        Called from :meth:`EventsWeb._fake` with a payload, which is
-        handed over to :class:`Handler` (see :meth:`Handler.fake`).
-        """
-        assert not "implemented", Request._from_bytes
-        return cls(world, ...)
-
-
-HttpHandler = (
-    Callable[[World, Request], Awaitable[web.StreamResponse]]
-    | Callable[[World, Request], AsyncGenerator[web.StreamResponse]]
-)
+_Ret = Awaitable[web.StreamResponse] | AsyncGenerator[web.StreamResponse]
+HttpHandler = Callable[["world.World", Request], _Ret]
 _HttpHandler_ = TypeVar("_HttpHandler_", bound=HttpHandler)
 
 _Bind = tuple[str, int] | PurePath
 
 
-class EventsWeb(Base):
+class EventsWeb(Base[_Ret, Request]):
     """Event engine for an http server."""
 
     def __init__(self, app: "app.App"):
         self._app = app
-        self._handlers = dict[str, Handler[HttpHandler]]()
+        self._handlers = dict[str, HttpHandler]()
 
         self._apps = defaultdict[_Bind, web.Application](web.Application)
 
@@ -252,42 +234,42 @@ class EventsWeb(Base):
             host, _, port = bind.partition(":")
             bindd = ("127.0.0.1" if "localhost" == host else host, int(port))
         else:
-            bindd = PurePath(StdPath(bind).resolve())
+            bindd = PurePath(StdPath(bind).absolute())
 
         id = f"{bind} {method} {path}"
 
-        def adder(fn: _HttpHandler_):
+        def adder(fn: _HttpHandler_) -> _HttpHandler_:
             if id in self._handlers:
                 raise AlreadyObservedError(__class__, id)
 
             ret_fn = fn  # HACK: circumvent type narrowing being dum
 
-            if inspect.isasyncgenfunction(fn):
+            if isasyncgenfunction(fn):
 
                 async def wrapper(req: web.Request):
-                    world = await World(self._app, id, None).__aenter__()
-                    _logger.debug(f"Web event with {world!r} (generator - will resume)")
-                    reqq = await Request._from_aiohttp(world, req)
-                    gen = fn(world, reqq)
+                    w = await world.World(self._app, id).__aenter__()
+                    _logger.debug(f"Web event with {w!r} (generator - will resume)")
+                    reqq = await Request._from_aiohttp(w, req)
+                    gen = fn(w, reqq)
                     try:
                         res: web.Response = await anext(gen)
                     except BaseException as e:
-                        await world.__aexit__(type(e), e, e.__traceback__)
+                        await w.__aexit__(type(e), e, e.__traceback__)
                         raise
                     # may resume in the background after early response,
                     # the session's world handle is kept live until then;
-                    t = asyncio.create_task(EventsWeb._resume_in_background(gen, world))
+                    t = asyncio.create_task(EventsWeb._resume_in_background(gen, w))
                     # `fut.result` will re-raise if there was an exception
                     t.add_done_callback(lambda fut: fut.result())
                     return res
 
-            elif inspect.iscoroutinefunction(fn):
+            elif iscoroutinefunction(fn):
 
                 async def wrapper(req: web.Request):
-                    async with World(self._app, id, None) as world:
-                        _logger.debug(f"Web event with {world!r}")
-                        reqq = await Request._from_aiohttp(world, req)
-                        res: web.Response = await fn(world, reqq)
+                    async with world.World(self._app, id) as w:
+                        _logger.debug(f"Web event with {w!r}")
+                        reqq = await Request._from_aiohttp(w, req)
+                        res: web.Response = await fn(w, reqq)
                         return res
 
             else:
@@ -295,7 +277,7 @@ class EventsWeb(Base):
 
             setattr(wrapper, "__wrapped__", ret_fn)
             self._apps[bindd].router.add_route(method, path, wrapper)
-            self._handlers[id] = Handler(id, fn, EventsWeb._fake)
+            self._handlers[id] = fn
             return ret_fn
 
         return adder
@@ -306,27 +288,28 @@ class EventsWeb(Base):
     def handler(self, id: str):
         return self._handlers[id]
 
+    def args_from_store(self, world: "world.World"):
+        return world, Request._from_storage(world)
+
+    def args_from_data(
+        self,
+        world: "world.World",
+        method: MethodStr,
+        rel_url: str,
+        /,
+        *,
+        # XXX: could be obtained from rel_url+world.id
+        #      through proper aiohttp machinery TODO
+        match_info: dict[str, str] | None = None,
+        headers: dict[str, str] | None = None,
+        body: bytes = b"",
+    ):
+        return world, Request(
+            world, method, URL(rel_url), match_info or {}, headers or {}, body, None
+        )
+
     @staticmethod
-    async def _fake(world: World, payload: bytes | None, fn: HttpHandler):
-        if payload is None:
-            assert not world._is_new
-            req = Request._from_storage(world)
-        else:
-            req = Request._from_bytes(world, payload)
-
-        if inspect.isasyncgenfunction(fn):
-            gen = fn(world, req)
-            res: web.Response = await anext(gen)
-            await anext(gen, None)
-            return res
-
-        elif inspect.iscoroutinefunction(fn):
-            return await fn(world, req)
-
-        assert not "reachable"
-
-    @staticmethod
-    async def _resume_in_background(gen: AsyncGenerator[object], world: World):
+    async def _resume_in_background(gen: AsyncGenerator[object], world: "world.World"):
         _logger.debug(f"{world!r} resuming in the background")
         try:
             await anext(gen, None)
@@ -362,3 +345,25 @@ class EventsWeb(Base):
 
     async def __aexit__(self, *_):
         await asyncio.gather(*(runn.cleanup() for runn in self._runners))
+
+    @staticmethod
+    async def fake_event_helper(fn: HttpHandler, world: "world.World", req: Request):
+        """Help with ``HttpHandler`` being either coro or asyncgen.
+
+        Usage::
+
+            async with World(app, id) as world:
+                await app.web.fake_event_helper(
+                    fn, *app.web.args_from_data(world, *...)
+                )
+        """
+        if isasyncgenfunction(fn):
+            gen = fn(world, req)
+            res: web.Response = await anext(gen)
+            await anext(gen, None)
+            return res
+
+        elif iscoroutinefunction(fn):
+            return await fn(world, req)
+
+        assert not "reachable"

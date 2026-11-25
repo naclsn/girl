@@ -27,7 +27,7 @@ async def notif(world: World, req: Request):
     await res.prepare(req._req)
     _logger.info("websocket listening for submissions")
     hook = world.app.hook.submit(
-        lambda id, runid, ts, tags: res.send_json(
+        lambda _app, id, runid, ts, tags: res.send_json(
             {"id": id, "runid": runid, "ts": ts, "tags": list(tags)}
         )
     )

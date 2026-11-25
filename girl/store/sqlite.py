@@ -162,7 +162,7 @@ class BackendSqlite(Base):
             (runid,),
         )
         if (one := await c.fetchone()) is None:
-            raise LookupError(f"no run for {id!r} {runid!r}")
+            raise LookupError(f"no run for {runid!r}")
         ts, tagstr = one
         all = await self._conn.execute_fetchall(
             r"SELECT key, ts, data FROM run_data WHERE ? = runid ORDER BY ts",

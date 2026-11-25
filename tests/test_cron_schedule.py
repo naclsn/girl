@@ -12,9 +12,9 @@ def test_valid_args():
     with raises(ValueError, match="invalid months"):
         _Schedule((), (), (), [1, 17])
     with raises(ValueError, match="cannot mix"):
-        _Schedule((), (), [42, "mon"], ())
+        _Schedule((), (), [42, "mon"], ())  # pyright: ignore[reportArgumentType]
     with raises(ValueError, match="cannot mix"):
-        _Schedule((), (), ["mon", 42], ())
+        _Schedule((), (), ["mon", 42], ())  # pyright: ignore[reportArgumentType]
     with raises(ValueError, match="invalid day name"):
         _Schedule((), (), ["dabee"], ())
     with raises(ValueError, match="invalid month name"):

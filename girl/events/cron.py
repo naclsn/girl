@@ -8,12 +8,11 @@ from typing import Callable
 from typing import TypeVar
 
 from .. import app
-from ..world import World
+from .. import world
 from .base import AlreadyObservedError
 from .base import Base
-from .base import Handler
 
-CronHandler = Callable[[World], Awaitable[None]]
+CronHandler = Callable[["world.World"], Awaitable[None]]
 _CronHandler_ = TypeVar("_CronHandler_", bound=CronHandler)
 
 _logger = getLogger(__name__)
@@ -178,19 +177,17 @@ class _Schedule:
         raise StopIteration
 
 
-class EventsCron(Base):
+class EventsCron(Base[Awaitable[None]]):
     """Event engine somewhat akin to crontab lines."""
 
     def __init__(self, app: "app.App"):
         self._app = app
-        self._handlers = dict[str, Handler[CronHandler]]()
-
-        self._scheds = list[tuple[_Schedule, Handler[CronHandler]]]()
+        self._handlers = dict[str, tuple[_Schedule, CronHandler]]()
 
     def summary(self):
         txt = "Cron tab:\n"
-        for sched, handler in self._scheds:
-            txt += f"    {sched} {handler.fn}\n"
+        for sched, handler in self._handlers.values():
+            txt += f"    {sched} {handler}\n"
         return txt
 
     def event(
@@ -212,12 +209,11 @@ class EventsCron(Base):
 
         id = str(sched)
 
-        def adder(fn: _CronHandler_):
+        def adder(fn: _CronHandler_) -> _CronHandler_:
             if id in self._handlers:
                 raise AlreadyObservedError(__class__, id)
 
-            self._handlers[id] = Handler(id, fn, EventsCron._fake)
-            self._scheds.append((sched, self._handlers[id]))
+            self._handlers[id] = (sched, fn)
             return fn
 
         return adder
@@ -226,17 +222,18 @@ class EventsCron(Base):
         return set(self._handlers)
 
     def handler(self, id: str):
-        return self._handlers[id]
+        return self._handlers[id][1]
 
-    @staticmethod
-    async def _fake(world: World, payload: bytes | None, fn: CronHandler):
-        _ = payload
-        await fn(world)
+    def args_from_store(self, world: "world.World"):
+        return (world,)
+
+    def args_from_data(self, world: "world.World"):
+        return (world,)
 
     async def _task_make(self, id: str, fn: CronHandler):
-        async with World(self._app, id, None) as world:
-            _logger.debug(f"Cron event with {world!r}")
-            await fn(world)
+        async with world.World(self._app, id) as w:
+            _logger.debug(f"Cron event with {w!r}")
+            await fn(w)
 
     def _task_done(self, task: asyncio.Task[None]):
         self._running.remove(task)
@@ -252,47 +249,49 @@ class EventsCron(Base):
         to find the nearest one; it then waits this delay, runs it
         and repeat.
         """
-        if not self._scheds:
+        if not self._handlers:
             return
         self._running = set[asyncio.Task[None]]()
 
         try:
             _logger.info("Cron tab:")
-            for sched, handler in self._scheds:
-                _logger.info(f"    {sched} {handler.fn}")
+            for sched, handler in self._handlers.items():
+                _logger.info(f"    {sched} {handler}")
 
-            while self._scheds:
+            # work off of a copy because scheds are remove as they are done,
+            # but the event engine still needs to serve `.handlers`/`.handler`
+            scheds = self._handlers
+            while scheds:
                 upcoming_dt = datetime.max
                 upcoming_id = None
                 allofthem = dict[str, datetime]()
 
-                # we enumerate in reverse so that it's safe to del[k]
-                # (following iteration items are still correct)
-                for k, (sched, h) in reversed(list(enumerate(self._scheds))):
+                # iterate a copy so that it's safe to del[id]
+                for id, (sched, _) in list(scheds.items()):
                     # if it was already in there, keep the old dt
                     # (if we had passed it, it still needs to run)
-                    dt = allofthem.get(h.id, None) or next(sched, None)
+                    dt = allofthem.get(id, None) or next(sched, None)
 
                     if dt is None:
                         # removes schedules that are definitively done
-                        del self._scheds[k]
+                        del scheds[id]
                         continue
 
-                    allofthem[h.id] = dt
+                    allofthem[id] = dt
                     if dt < upcoming_dt:
-                        upcoming_dt, upcoming_id = dt, h.id
+                        upcoming_dt, upcoming_id = dt, id
                 # (nothing at all? check again.. this will probably
-                # break the loop, when self._scheds is empty)
+                # break the loop, when `scheds` is empty)
                 if upcoming_id is None:
                     continue
 
-                handler = self._handlers[upcoming_id]
+                handler = scheds[upcoming_id][1]
                 delay = (upcoming_dt - datetime.now()).total_seconds()
                 if 0 < delay:
                     await asyncio.sleep(delay)
                 allofthem.pop(upcoming_id)  # we'll be running this one now thanks
 
-                task = asyncio.create_task(self._task_make(handler.id, handler.fn))
+                task = asyncio.create_task(self._task_make(upcoming_id, handler))
                 self._running.add(task)
                 task.add_done_callback(self._task_done)
 

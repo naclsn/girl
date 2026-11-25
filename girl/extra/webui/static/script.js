@@ -330,7 +330,7 @@
         }
 
         remove() {
-            this.source.classList.remove('selected');
+            if (this.source) this.source.classList.remove('selected');
             super.remove();
         }
 

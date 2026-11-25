@@ -166,11 +166,11 @@ class Shell:
         return res
 
     async def _file(self, world: World, file: Path) -> None:
-        if "socket" in self._file_means and file.is_socket():
+        if "socket" in self._file_means and file.raw.is_socket():
             try:
                 r, w = await asyncio.open_unix_connection(file)
             finally:
-                file.unlink()
+                file.raw.unlink()
             _logger.info("unix socket connection established")
 
             io = Interact(r.readline, lambda data: w.write(data) or w.drain())
@@ -186,18 +186,18 @@ class Shell:
 
         elif (
             "fifo" in self._file_means
-            and file.is_fifo()
+            and file.raw.is_fifo()
             or "plain" in self._file_means
-            and file.is_file()
+            and file.raw.is_file()
         ):
             try:
-                pipe = file.open()
+                pipe = file.raw.open()
                 r = asyncio.StreamReader()
                 f = lambda: asyncio.StreamReaderProtocol(r)
                 transport, _ = await asyncio.get_event_loop().connect_read_pipe(f, pipe)
                 _logger.info("shell commands through fifo")
             finally:
-                file.unlink()
+                file.raw.unlink()
 
             ix = Interact(r.readline, None)
             try:
@@ -214,7 +214,7 @@ class Shell:
             _logger.info(
                 "unsupported shell file type %s %s, available means: %s",
                 file,
-                file.stat(),
+                file.raw.stat(),
                 self._file_means,
             )
-            file.unlink()
+            file.raw.unlink()
