@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import asyncio
 from collections import defaultdict
 from collections.abc import Awaitable
@@ -7,6 +9,7 @@ from pathlib import Path as StdPath
 from pathlib import PurePath
 from typing import Callable
 from typing import TypeVar
+from typing import override
 
 from asyncinotify import Inotify
 from asyncinotify import Mask
@@ -30,20 +33,21 @@ _MASK = Mask.CREATE | Mask.CLOSE_WRITE | Mask.EXCL_UNLINK | Mask.ONLYDIR
 _PatAndId = tuple[str, str]
 
 Path = file.ProxyPath
-FileHandler = Callable[["world.World", Path], Awaitable[None]]
+FileHandler = Callable[[world.World, Path], Awaitable[None]]
 _FileHandler_ = TypeVar("_FileHandler_", bound=FileHandler)
 
 
 class EventsFile(Base[Awaitable[None], Path]):
     """Event engine watching files."""
 
-    def __init__(self, app: "app.App"):
+    def __init__(self, app: app.App):
         self._app = app
         self._handlers = dict[str, FileHandler]()
 
         self._inotify: Inotify | None = None
         self._watched = defaultdict[Watch, list[_PatAndId]](list)
 
+    @override
     def summary(self):
         txt = ""
         watch = list = None
@@ -53,6 +57,7 @@ class EventsFile(Base[Awaitable[None], Path]):
                 txt += f"    {pat} {self._handlers[id]}\n"
         return txt
 
+    @override
     def event(self, dirname: str | PurePath, fileglob: str):
         """Register a function to be called when a file changes.
 
@@ -85,16 +90,20 @@ class EventsFile(Base[Awaitable[None], Path]):
 
         return adder
 
+    @override
     def handlers(self):
         return set(self._handlers)
 
+    @override
     def handler(self, id: str):
         return self._handlers[id]
 
-    def args_from_store(self, world: "world.World"):
+    @override
+    def args_from_store(self, world: world.World):
         return world, world.file(world.app.store.load(world, "*path*").decode())
 
-    def args_from_data(self, world: "world.World", path: str | PurePath):
+    @override
+    def args_from_data(self, world: world.World, path: str | PurePath):
         return world, world.file(path)
 
     async def _task_make(self, id: str, fn: FileHandler, path: StdPath):
@@ -158,9 +167,11 @@ class EventsFile(Base[Awaitable[None], Path]):
             await asyncio.gather(*(t for t in self._running if t.cancel()))
             self._inotify.close()
 
+    @override
     async def __aenter__(self):
         self._task = asyncio.create_task(self._loop())
 
+    @override
     async def __aexit__(self, *_):
         self._task.cancel()
         await self._task

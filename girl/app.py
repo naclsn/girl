@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import asyncio
 from collections.abc import Awaitable
 from collections.abc import Callable
@@ -31,9 +33,9 @@ class _Hook(Generic[*_P]):
 
     def __init__(self, name: str):
         self.name = name
-        self._cbs = set[Callable[["App", *_P], Awaitable[None]]]()
+        self._cbs = set[Callable[[App, *_P], Awaitable[None]]]()
 
-    def __call__(self, cb: Callable[["App", *_P], Awaitable[None]]):
+    def __call__(self, cb: Callable[[App, *_P], Awaitable[None]]):
         """Register a callback for this hook.
 
         If using a custom class with ``__call__`` op, the class
@@ -42,7 +44,7 @@ class _Hook(Generic[*_P]):
         self._cbs.add(cb)
         return cb
 
-    def remove(self, cb: Callable[["App", *_P], Awaitable[None]]):
+    def remove(self, cb: Callable[[App, *_P], Awaitable[None]]):
         """Remove a callback.
 
         This works by python object identity (ie it must be
@@ -51,7 +53,7 @@ class _Hook(Generic[*_P]):
         """
         self._cbs.remove(cb)
 
-    async def trigger(self, app: "App", *ar: *_P):
+    async def trigger(self, app: App, *ar: *_P):
         """Trigger the hook. Every registered callback are invoked.
 
         This should not be done manually outside library code.

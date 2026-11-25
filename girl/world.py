@@ -1,6 +1,9 @@
+from __future__ import annotations
+
 from logging import getLogger
 from traceback import format_exception
 from types import TracebackType
+from typing import override
 
 from coolname import generate_slug
 
@@ -51,12 +54,12 @@ class World:
 
     def __init__(
         self,
-        app: "app.App",
+        app: app.App,
         id: str,
         *,
         runid: str | None = None,
-        file_class: "type[file.FileProxy] | None" = None,
-        web_class: "type[web.WebProxy] | None" = None,
+        file_class: type[file.FileProxy] | None = None,
+        web_class: type[web.WebProxy] | None = None,
     ):
         self.app = app
 
@@ -131,5 +134,6 @@ class World:
 
         await self.app.store.finishrun(self)
 
+    @override
     def __repr__(self):
         return f"<world {self.id!r} {self.runid!r}>"

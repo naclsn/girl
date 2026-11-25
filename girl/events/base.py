@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from abc import ABC
 from abc import abstractmethod
 from collections.abc import Callable
@@ -25,7 +27,7 @@ _R_ = TypeVar("_R_")
 
 
 class AlreadyObservedError(Exception):
-    def __init__(self, events: "type[Base[_R_, *_P_]]", id: str):
+    def __init__(self, events: type[Base[_R_, *_P_]], id: str):
         super().__init__()
         self.events = events
         self.id = id
@@ -51,8 +53,8 @@ class Base(ABC, Generic[_R_, *_P_]):
 
     @abstractmethod
     def event(self, *a: ..., **ka: ...) -> Callable[
-        [Callable[["world.World", *_P_], _R_]],
-        Callable[["world.World", *_P_], _R_],
+        [Callable[[world.World, *_P_], _R_]],
+        Callable[[world.World, *_P_], _R_],
     ]:
         """Register an event handler, may be used as a decorator.
 
@@ -69,17 +71,17 @@ class Base(ABC, Generic[_R_, *_P_]):
         """List the ids of registered handlers."""
 
     @abstractmethod
-    def handler(self, id: str) -> Callable[["world.World", *_P_], _R_]:
+    def handler(self, id: str) -> Callable[[world.World, *_P_], _R_]:
         """Retrieve a handler function by id."""
 
     @abstractmethod
-    def args_from_store(self, world: "world.World") -> tuple["world.World", *_P_]:
+    def args_from_store(self, world: world.World) -> tuple[world.World, *_P_]:
         """Make args that can be passed to a handler function."""
 
     @abstractmethod
     def args_from_data(
-        self, world: "world.World", *a: ..., **ka: ...
-    ) -> tuple["world.World", *_P_]:
+        self, world: world.World, *a: ..., **ka: ...
+    ) -> tuple[world.World, *_P_]:
         """Make args that can be passed to a handler function."""
 
     @abstractmethod

@@ -8,6 +8,8 @@ Usage::
 See the documentation of :func:`shell` directly.
 """
 
+from __future__ import annotations
+
 import asyncio
 import json
 from collections.abc import Container

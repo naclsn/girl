@@ -1,5 +1,7 @@
 """A collection of managment procs."""
 
+from __future__ import annotations
+
 import asyncio
 import sys
 from codeop import compile_command
@@ -21,6 +23,7 @@ from typing import IO
 from typing import Any
 from typing import Callable
 from typing import TypeVar
+from typing import override
 
 from ..app import App
 from ..proxy.file import LoadingFileProxy
@@ -57,7 +60,7 @@ _T_ = TypeVar("_T_")
 
 
 class Interact(TextIOBase, IO[str]):
-    """Helper to bridge sync/async IOs.
+    r"""Helper to bridge sync/async IOs.
 
     An :class:`Interact` instance is a pimpl-style read/write file-like
     object which can be used either sync or async.
@@ -77,6 +80,13 @@ class Interact(TextIOBase, IO[str]):
     calling :meth:`write`/:meth:`flush`/:meth:`drain` will not raise
     :class:`UnsupportedOperation` but just do nothing. :meth:`writable`
     will correctly report whether write is provided.
+
+    Example::
+
+        async def abreadline(): return input().encode() + b"\n"
+        async def abwriteflush(b: bytes): print(b.decode(), end="")
+
+        io = Interact(abreadline, abwriteflush)
     """
 
     def __init__(
@@ -91,14 +101,10 @@ class Interact(TextIOBase, IO[str]):
 
     # impl in _IOBase will flush() uncontrollably which may deadlock
     # if io is being dropped, stream might be closed anyways ie just don't
+    @override
     def __del__(self): ...
 
-    def sync(
-        self,
-        co: Coroutine[Any, Any, _T_],
-        /,
-        timeout: float | None = None,
-    ):
+    def sync(self, co: Coroutine[Any, Any, _T_], /, timeout: float | None = None):
         """delegates to _loop: don't call on same thread as it was created
 
         :param:`co` being an arbitrary coroutine, it could further down
@@ -107,14 +113,17 @@ class Interact(TextIOBase, IO[str]):
         """
         try:
             if asyncio.get_running_loop() is self._loop:
+                co.close()
                 raise BlockingIOError("operation would deadlock the thread")
         except RuntimeError:
             pass  # no loop means all good
         return asyncio.run_coroutine_threadsafe(co, self._loop).result(timeout)
 
+    @override
     def readable(self):
         return True
 
+    @override
     def readline(self, size: int = -1):
         "delegates to _loop: don't call on same thread as it was created"
         if -1 != size:
@@ -130,9 +139,11 @@ class Interact(TextIOBase, IO[str]):
         except ConnectionError:
             return ""
 
+    @override
     def writable(self):
         return self.abwriteflush is not None
 
+    @override
     def write(self, s: str):
         "sync and async safe (only writes to internal buffer)"
         if self.abwriteflush:
@@ -140,14 +151,15 @@ class Interact(TextIOBase, IO[str]):
             return len(s)
         return 0
 
+    @override
     def writelines(self, lines: Iterable[str]):
         "sync and async safe (only writes to internal buffer)"
         return super().writelines(lines)
 
+    @override
     def flush(self):
         "delegates to _loop: don't call on same thread as it was created"
         try:
-            breakpoint()
             self.sync(self.drain())
         except ConnectionError:
             pass
@@ -219,7 +231,7 @@ async def interact(*, app: App, io: Interact):
                 sys.stdin, sys.stdout, sys.stderr = ioe
 
         try:
-            # user code is sent to a thread jic
+            # user code is sent to a thread jic it uses sync interfaces (eg io)
             r = await asyncio.to_thread(usercode)
             if r is not None:
                 io.write(repr(r) + "\n")
@@ -348,6 +360,7 @@ class _RawPdb:
     class _FileProxy(LoadingFileProxy):
         _pdb: _RawPdb
 
+        @override
         def read_bytes(self, path: str) -> bytes:
             call, data = True, b""
             self._pdb._breakpoint()
@@ -355,6 +368,7 @@ class _RawPdb:
                 data = super().read_bytes(path)
             return data
 
+        @override
         def write_bytes(self, path: str, data: bytes):
             call = True
             self._pdb._breakpoint()
@@ -364,6 +378,7 @@ class _RawPdb:
     class _WebProxy(LoadingWebProxy):
         _pdb: _RawPdb
 
+        @override
         async def request_bytes(self, method: ..., url: ..., **kwargs: ...) -> bytes:
             call, data = True, b""
             self._pdb._breakpoint()

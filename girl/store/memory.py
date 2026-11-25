@@ -1,6 +1,9 @@
+from __future__ import annotations
+
 from bisect import bisect_left
 from bisect import bisect_right
 from copy import deepcopy
+from typing import override
 
 from .base import Base
 from .base import RunInfoFull
@@ -18,6 +21,7 @@ class BackendMemory(Base):
         self._runs_by_runid = dict[str, RunInfoFull]()
         self._tags = set[str]()
 
+    @override
     async def storerun(self, id: str, runid: str, run: RunInfoFull):
         ls = self._runs_by_id_sorted_ts.setdefault(id, [])
         at = len(ls)
@@ -27,9 +31,11 @@ class BackendMemory(Base):
         self._runs_by_runid[runid] = run
         self._tags.update(run.tags)
 
+    @override
     async def loadrun(self, runid: str):
         return deepcopy(self._runs_by_runid[runid])
 
+    @override
     async def listruns(
         self,
         id: str,
@@ -47,14 +53,18 @@ class BackendMemory(Base):
             if not any_tag or any_tag & run.tags
         ]
 
+    @override
     async def knowntags(self):
         return self._tags.copy()
 
+    @override
     async def status(self):
         return "(hellow)"
 
+    @override
     async def __aenter__(self):
         pass
 
+    @override
     async def __aexit__(self, *_):
         pass

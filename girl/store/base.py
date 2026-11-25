@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from abc import ABC
 from abc import abstractmethod
 from collections.abc import Callable
@@ -172,7 +174,7 @@ class Store:
                 run.data[key] = ts, df(data)
         return run
 
-    def store(self, world: "world.World", key: str, data: bytes):
+    def store(self, world: world.World, key: str, data: bytes):
         """Store ``data`` under ``key`` for the run.
 
         Note that ``data`` is not stored directly but buffered until
@@ -194,7 +196,7 @@ class Store:
             key = next(nkey for nkey in search_free if nkey not in entries)
         entries[key] = ts, data
 
-    def load(self, world: "world.World", key: str) -> bytes:
+    def load(self, world: world.World, key: str) -> bytes:
         """Load the data stored under ``key`` for this run.
 
         Note that all the data for the run are already loaded and
@@ -216,7 +218,7 @@ class Store:
         _, data = entries[key]
         return data
 
-    def tagrun(self, world: "world.World", tag: str):
+    def tagrun(self, world: world.World, tag: str):
         """Add a tag to the run.
 
         The :class:`world.World` object would have been created without
@@ -229,7 +231,7 @@ class Store:
         assert world.is_new, "weird state: store would override tags"
         self._ongoing[world.id, world.runid].tags.add(tag)
 
-    async def beginrun(self, world: "world.World"):
+    async def beginrun(self, world: world.World):
         """Called when begining a run (entering the world object).
 
         - not ``is_new``: load and cache all related data;
@@ -245,7 +247,7 @@ class Store:
         else:
             self._ongoing.setdefault(pair, RunInfoFull(time(), world.runid, set(), {}))
 
-    async def finishrun(self, world: "world.World"):
+    async def finishrun(self, world: world.World):
         """Called uppon finishing a run (exiting the world object).
 
         - not ``is_new``: related cache is droped;

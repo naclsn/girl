@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import json
 from abc import ABC
 from abc import abstractmethod
@@ -5,6 +7,7 @@ from typing import Callable
 from typing import Concatenate
 from typing import ParamSpec
 from typing import TypeVar
+from typing import override
 
 import aiohttp
 
@@ -48,7 +51,7 @@ class WebProxy(ABC):
     """
 
     @abstractmethod
-    def __init__(self, world: "world.World"): ...
+    def __init__(self, world: world.World): ...
 
     @_proxies(aiohttp.ClientSession.request)
     async def request(self, method: ..., url: ..., **kwargs: ...):
@@ -81,7 +84,7 @@ class WebProxy(ABC):
 class StoringWebProxy(WebProxy):
     __slots__ = ("_world", "_inner")
 
-    def __init__(self, world: "world.World"):
+    def __init__(self, world: world.World):
         self._world = world
         self._inner = None
 
@@ -96,9 +99,11 @@ class StoringWebProxy(WebProxy):
             self._inner = aiohttp.ClientSession(**se)
         return self._inner
 
+    @override
     async def request(self, method: ..., url: ..., **kwargs: ...):
         (await self._sess.request(method, url, **kwargs)).close()
 
+    @override
     async def request_bytes(self, method: ..., url: ..., **kwargs: ...) -> bytes:
         # store url and params early (before the actual request)
         # so that it's in run data even if it raises
@@ -114,11 +119,13 @@ class StoringWebProxy(WebProxy):
 class LoadingWebProxy(WebProxy):
     __slots__ = ("_world",)
 
-    def __init__(self, world: "world.World"):
+    def __init__(self, world: world.World):
         self._world = world
 
+    @override
     async def request(self, method: ..., url: ..., **kwargs: ...):
         pass
 
+    @override
     async def request_bytes(self, method: ..., url: ..., **kwargs: ...) -> bytes:
         return self._world.app.store.load(self._world, f"{method} {url}")

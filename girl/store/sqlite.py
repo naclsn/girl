@@ -1,8 +1,11 @@
+from __future__ import annotations
+
 import asyncio
 from datetime import datetime
 from datetime import timedelta
 from pathlib import Path
 from sqlite3 import Connection
+from typing import override
 
 import aiosqlite
 
@@ -138,6 +141,7 @@ class BackendSqlite(Base):
         """``<tab> <a-tag> <tab> <b-tag> <tab> ... <tab>``"""
         return set(tagstr[1:-1].split("\t")) if 2 < len(tagstr) else set()
 
+    @override
     async def storerun(self, id: str, runid: str, run: RunInfoFull):
         # see comment at `__init__`
         async with self._store_grouping_lock:
@@ -156,6 +160,7 @@ class BackendSqlite(Base):
             await self._conn.commit()
             await self._roll_vacuum()
 
+    @override
     async def loadrun(self, runid: str):
         c = await self._conn.execute(
             r"SELECT ts, tags FROM event_runs WHERE ? = runid",
@@ -171,6 +176,7 @@ class BackendSqlite(Base):
         data = {key: (ts, data) for key, ts, data in all}
         return RunInfoFull(ts, runid, self._from_tagstr(tagstr), data)
 
+    @override
     async def listruns(
         self,
         id: str,
@@ -206,10 +212,12 @@ class BackendSqlite(Base):
             for ts, runid, tagstr in all
         ]
 
+    @override
     async def knowntags(self):
         all = await self._conn.execute_fetchall("SELECT tag FROM known_tags")
         return set(str(t) for t, in all)
 
+    @override
     async def status(self):
         c = await self._conn.execute(
             r"""
@@ -220,6 +228,7 @@ class BackendSqlite(Base):
         )
         return f"{int((await c.fetchone() or (0,))[0]):_} B"
 
+    @override
     async def __aenter__(self):
         self._conn = await (aiosqlite.connect(self._path) if self._path else self._conn)
         await self._conn.executescript(
@@ -252,6 +261,7 @@ class BackendSqlite(Base):
  """,
         )
 
+    @override
     async def __aexit__(self, *_):
         # make sure pending worlds have been able to storerun properly
         async with self._store_grouping_lock:

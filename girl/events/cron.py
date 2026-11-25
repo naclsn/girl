@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import asyncio
 from collections.abc import Awaitable
 from collections.abc import Iterable
@@ -6,13 +8,14 @@ from datetime import datetime
 from logging import getLogger
 from typing import Callable
 from typing import TypeVar
+from typing import override
 
 from .. import app
 from .. import world
 from .base import AlreadyObservedError
 from .base import Base
 
-CronHandler = Callable[["world.World"], Awaitable[None]]
+CronHandler = Callable[[world.World], Awaitable[None]]
 _CronHandler_ = TypeVar("_CronHandler_", bound=CronHandler)
 
 _logger = getLogger(__name__)
@@ -121,6 +124,7 @@ class _Schedule:
                 s += f"-{ls[k - 1]}"
         return s[1:]
 
+    @override
     def __str__(self):
         minutes = self._present(self._minutes)
         hours = self._present(self._hours)
@@ -133,9 +137,9 @@ class _Schedule:
         )
         r = f"{minutes} {hours} {days} {months}{wdays}"
         if self._after:
-            r = f"{self._after!r} <= {r}"
+            r = f"{self._after.strftime("%Y-%m-%dT%H:%M")} <= {r}"
         if self._before:
-            r = f"{r} <= {self._before!r}"
+            r = f"{r} <= {self._before.strftime("%Y-%m-%dT%H:%M")}"
         return r
 
     def next_from(self, now: datetime) -> datetime | None:
@@ -180,16 +184,18 @@ class _Schedule:
 class EventsCron(Base[Awaitable[None]]):
     """Event engine somewhat akin to crontab lines."""
 
-    def __init__(self, app: "app.App"):
+    def __init__(self, app: app.App):
         self._app = app
         self._handlers = dict[str, tuple[_Schedule, CronHandler]]()
 
+    @override
     def summary(self):
         txt = "Cron tab:\n"
         for sched, handler in self._handlers.values():
             txt += f"    {sched} {handler}\n"
         return txt
 
+    @override
     def event(
         self,
         minutes: int | Iterable[int],
@@ -218,16 +224,20 @@ class EventsCron(Base[Awaitable[None]]):
 
         return adder
 
+    @override
     def handlers(self):
         return set(self._handlers)
 
+    @override
     def handler(self, id: str):
         return self._handlers[id][1]
 
-    def args_from_store(self, world: "world.World"):
+    @override
+    def args_from_store(self, world: world.World):
         return (world,)
 
-    def args_from_data(self, world: "world.World"):
+    @override
+    def args_from_data(self, world: world.World):
         return (world,)
 
     async def _task_make(self, id: str, fn: CronHandler):
@@ -301,9 +311,11 @@ class EventsCron(Base[Awaitable[None]]):
         finally:
             await asyncio.gather(*(t for t in self._running if t.cancel()))
 
+    @override
     async def __aenter__(self):
         self._task = asyncio.create_task(self._loop())
 
+    @override
     async def __aexit__(self, *_):
         self._task.cancel()
         await self._task

@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import asyncio
 import json as jsonn
 from collections import defaultdict
@@ -12,6 +14,7 @@ from pathlib import PurePath
 from typing import Callable
 from typing import Literal
 from typing import TypeVar
+from typing import override
 
 from aiohttp import web
 from yarl import URL  # XXX: transitive dep
@@ -53,7 +56,7 @@ class Request:
 
     def __init__(
         self,
-        world: "world.World",
+        world: world.World,
         method: MethodStr,
         rel_url: URL,
         match_info: dict[str, str],
@@ -142,7 +145,7 @@ class Request:
         )
 
     @classmethod
-    async def _from_aiohttp(cls, world: "world.World", req: web.Request):
+    async def _from_aiohttp(cls, world: world.World, req: web.Request):
         """Internal constructor for actual aiohttp requests.
 
         Called from aiohttp wrappers (see :meth:`EventsWeb.event`).
@@ -167,7 +170,7 @@ class Request:
         return cls(world, meth, req.rel_url, req.match_info, headers, body, req)
 
     @classmethod
-    def _from_storage(cls, world: "world.World"):
+    def _from_storage(cls, world: world.World):
         """Internal constructor for a prior run (from storage).
 
         Called from :meth:`EventsWeb.args_from_store`.
@@ -185,7 +188,7 @@ class Request:
 
 
 _Ret = Awaitable[web.StreamResponse] | AsyncGenerator[web.StreamResponse]
-HttpHandler = Callable[["world.World", Request], _Ret]
+HttpHandler = Callable[[world.World, Request], _Ret]
 _HttpHandler_ = TypeVar("_HttpHandler_", bound=HttpHandler)
 
 _Bind = tuple[str, int] | PurePath
@@ -194,12 +197,13 @@ _Bind = tuple[str, int] | PurePath
 class EventsWeb(Base[_Ret, Request]):
     """Event engine for an http server."""
 
-    def __init__(self, app: "app.App"):
+    def __init__(self, app: app.App):
         self._app = app
         self._handlers = dict[str, HttpHandler]()
 
         self._apps = defaultdict[_Bind, web.Application](web.Application)
 
+    @override
     def summary(self):
         txt = ""
         for bind, app in self._apps.items():
@@ -210,6 +214,7 @@ class EventsWeb(Base[_Ret, Request]):
                 txt += f"    {r.method} {path} {fn}\n"
         return txt
 
+    @override
     def event(self, bind: str | PurePath, method: MethodStr, path: str):
         """Register a function to be called with a request.
 
@@ -282,18 +287,22 @@ class EventsWeb(Base[_Ret, Request]):
 
         return adder
 
+    @override
     def handlers(self):
         return set(self._handlers)
 
+    @override
     def handler(self, id: str):
         return self._handlers[id]
 
-    def args_from_store(self, world: "world.World"):
+    @override
+    def args_from_store(self, world: world.World):
         return world, Request._from_storage(world)
 
+    @override
     def args_from_data(
         self,
-        world: "world.World",
+        world: world.World,
         method: MethodStr,
         rel_url: str,
         /,
@@ -309,7 +318,7 @@ class EventsWeb(Base[_Ret, Request]):
         )
 
     @staticmethod
-    async def _resume_in_background(gen: AsyncGenerator[object], world: "world.World"):
+    async def _resume_in_background(gen: AsyncGenerator[object], world: world.World):
         _logger.debug(f"{world!r} resuming in the background")
         try:
             await anext(gen, None)
@@ -318,6 +327,7 @@ class EventsWeb(Base[_Ret, Request]):
             raise
         await world.__aexit__()
 
+    @override
     async def __aenter__(self):
         async def _serv(bind: _Bind, app: web.Application):
             # default timeout is 60s, however it's not rare to have eg
@@ -343,11 +353,12 @@ class EventsWeb(Base[_Ret, Request]):
 
         self._runners = await asyncio.gather(*(_serv(*p) for p in self._apps.items()))
 
+    @override
     async def __aexit__(self, *_):
         await asyncio.gather(*(runn.cleanup() for runn in self._runners))
 
     @staticmethod
-    async def fake_event_helper(fn: HttpHandler, world: "world.World", req: Request):
+    async def fake_event_helper(fn: HttpHandler, world: world.World, req: Request):
         """Help with ``HttpHandler`` being either coro or asyncgen.
 
         Usage::

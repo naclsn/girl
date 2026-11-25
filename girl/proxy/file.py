@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import json
 import os.path
 from abc import ABC
@@ -5,16 +7,17 @@ from abc import abstractmethod
 from functools import cached_property
 from pathlib import Path
 from pathlib import PurePath
+from typing import override
 
 from .. import world
 
 
-# pathlib being still trash in py 3.11, see https://stackoverflow.com/a/61689743
+# see https://stackoverflow.com/a/61689743
 class ProxyPath(type(PurePath())):
     __slots__ = ()
     # this not an actual instance attribute: FileProxy creates its own
     # subclass with a class-static attribute _proxy (hence not in __slots__)
-    _proxy: "FileProxy"
+    _proxy: FileProxy
 
     def read_bytes(self):
         return self._proxy.read_bytes(str(self))
@@ -55,7 +58,7 @@ class FileProxy(ABC):
     __slots__ = ()
 
     @abstractmethod
-    def __init__(self, world: "world.World"): ...
+    def __init__(self, world: world.World): ...
 
     @abstractmethod
     def read_bytes(self, path: str) -> bytes: ...
@@ -93,15 +96,17 @@ class FileProxy(ABC):
 class StoringFileProxy(FileProxy):
     __slots__ = ("_world",)
 
-    def __init__(self, world: "world.World"):
+    def __init__(self, world: world.World):
         self._world = world
 
+    @override
     def read_bytes(self, path: str) -> bytes:
         with open(path, "rb") as f:
             data = f.read()
         self._world.app.store.store(self._world, os.path.abspath(path), data)
         return data
 
+    @override
     def write_bytes(self, path: str, data: bytes):
         with open(path, "wb") as f:
             f.write(data)
@@ -110,11 +115,13 @@ class StoringFileProxy(FileProxy):
 class LoadingFileProxy(FileProxy):
     __slots__ = ("_world",)
 
-    def __init__(self, world: "world.World"):
+    def __init__(self, world: world.World):
         self._world = world
 
+    @override
     def read_bytes(self, path: str) -> bytes:
         return self._world.app.store.load(self._world, os.path.abspath(path))
 
+    @override
     def write_bytes(self, path: str, data: bytes):
         pass

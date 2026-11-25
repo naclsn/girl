@@ -119,7 +119,7 @@ def test_next_from(_desc: str, start: datetime, sch: _Schedule, seq: list[dateti
             _Schedule(
                 1, 2, 3, 4, after=datetime(1999, 1, 1), before=datetime(2000, 1, 1)
             ),
-            "datetime.datetime(1999, 1, 1, 0, 0) <= 1 2 3 4 <= datetime.datetime(2000, 1, 1, 0, 0)",
+            "1999-01-01T00:00 <= 1 2 3 4 <= 2000-01-01T00:00",
         ),
     ],
     ids=lambda p: p if isinstance(p, str) else "",
