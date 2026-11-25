@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from abc import ABC
 from abc import abstractmethod
+from typing import TYPE_CHECKING
 from typing import Callable
 from typing import Concatenate
 from typing import ParamSpec
@@ -11,7 +12,8 @@ from typing import override
 
 import aiohttp
 
-from .. import world
+if TYPE_CHECKING:
+    from ..world import World
 
 _Params_ = ParamSpec("_Params_")
 _RetInner_ = TypeVar("_RetInner_")
@@ -32,7 +34,7 @@ def _proxies(
 
 
 class WebProxy(ABC):
-    """Proxies web HTTP related accesses (see :class:`world.World`).
+    """Proxies web HTTP related accesses (see :class:`World`).
 
     The underlying :class:`aiohttp.ClientSession` can be configured
     through :attr:`app.App.settings`. For example, this may be
@@ -51,7 +53,7 @@ class WebProxy(ABC):
     """
 
     @abstractmethod
-    def __init__(self, world: world.World): ...
+    def __init__(self, world: World): ...
 
     @_proxies(aiohttp.ClientSession.request)
     async def request(self, method: ..., url: ..., **kwargs: ...):
@@ -84,7 +86,7 @@ class WebProxy(ABC):
 class StoringWebProxy(WebProxy):
     __slots__ = ("_world", "_inner")
 
-    def __init__(self, world: world.World):
+    def __init__(self, world: World):
         self._world = world
         self._inner = None
 
@@ -119,7 +121,7 @@ class StoringWebProxy(WebProxy):
 class LoadingWebProxy(WebProxy):
     __slots__ = ("_world",)
 
-    def __init__(self, world: world.World):
+    def __init__(self, world: World):
         self._world = world
 
     @override

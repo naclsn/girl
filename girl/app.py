@@ -17,7 +17,7 @@ import aiohttp.typedefs
 from .events import cron
 from .events import file
 from .events import web
-from .store.base import Store
+from .store import base
 
 _logger = getLogger(__name__)
 
@@ -146,7 +146,7 @@ class App:
     (Hooks have been omitted.)
     """
 
-    def __init__(self, store: Store, app_settings: _AppSettings | None = None):
+    def __init__(self, store: base.Store, app_settings: _AppSettings | None = None):
         self.hook = _AppHooks()
         self.store = store
         """Backing store for past runs' data."""

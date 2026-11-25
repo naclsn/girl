@@ -7,8 +7,10 @@ from dataclasses import dataclass
 from logging import getLogger
 from time import time
 from types import TracebackType
+from typing import TYPE_CHECKING
 
-from .. import world
+if TYPE_CHECKING:
+    from ..world import World
 
 _logger = getLogger(__name__)
 
@@ -174,18 +176,18 @@ class Store:
                 run.data[key] = ts, df(data)
         return run
 
-    def store(self, world: world.World, key: str, data: bytes):
+    def store(self, world: World, key: str, data: bytes):
         """Store ``data`` under ``key`` for the run.
 
         Note that ``data`` is not stored directly but buffered until
         the run ends (or raises).
 
-        The :class:`world.World` object would have been created without
+        The :class:`World` object would have been created without
         a ``runid`` argument at all.
 
         This is the public interface, still it is very rarely used
         directly but rather through "proxies" (see
-        :class:`world.World`).
+        :class:`World`).
         """
         assert world.is_new, "weird state: store would override data"
 
@@ -196,18 +198,18 @@ class Store:
             key = next(nkey for nkey in search_free if nkey not in entries)
         entries[key] = ts, data
 
-    def load(self, world: world.World, key: str) -> bytes:
+    def load(self, world: World, key: str) -> bytes:
         """Load the data stored under ``key`` for this run.
 
         Note that all the data for the run are already loaded and
         buffered in the store.
 
-        The :class:`world.World` object would have been created with
+        The :class:`World` object would have been created with
         a ``runid`` argument matching an existing run.
 
         This is the public interface, still it is very rarely used
         directly but rather through "proxies" (see
-        :class:`world.World`).
+        :class:`World`).
         """
         assert not world.is_new, "weird state: load wouldn't find data"
 
@@ -218,20 +220,20 @@ class Store:
         _, data = entries[key]
         return data
 
-    def tagrun(self, world: world.World, tag: str):
+    def tagrun(self, world: World, tag: str):
         """Add a tag to the run.
 
-        The :class:`world.World` object would have been created without
+        The :class:`World` object would have been created without
         a ``runid`` argument at all.
 
         This is the public interface, still it is very rarely used
         directly but rather through "proxies" (see
-        :meth:`world.World.tag`).
+        :meth:`World.tag`).
         """
         assert world.is_new, "weird state: store would override tags"
         self._ongoing[world.id, world.runid].tags.add(tag)
 
-    async def beginrun(self, world: world.World):
+    async def beginrun(self, world: World):
         """Called when begining a run (entering the world object).
 
         - not ``is_new``: load and cache all related data;
@@ -247,7 +249,7 @@ class Store:
         else:
             self._ongoing.setdefault(pair, RunInfoFull(time(), world.runid, set(), {}))
 
-    async def finishrun(self, world: world.World):
+    async def finishrun(self, world: World):
         """Called uppon finishing a run (exiting the world object).
 
         - not ``is_new``: related cache is droped;

@@ -3,11 +3,14 @@ from __future__ import annotations
 from logging import getLogger
 from traceback import format_exception
 from types import TracebackType
+from typing import TYPE_CHECKING
 from typing import override
 
 from coolname import generate_slug
 
-from . import app
+if TYPE_CHECKING:
+    from .app import App
+
 from .proxy import file
 from .proxy import web
 
@@ -54,7 +57,7 @@ class World:
 
     def __init__(
         self,
-        app: app.App,
+        app: App,
         id: str,
         *,
         runid: str | None = None,
@@ -100,7 +103,7 @@ class World:
         Tags are of course only added if the run is "real" (eg. not
         replaying a prior run).
         """
-        if self.is_new:
+        if not self.is_new:
             return
         max = self.app.settings.get("tag_max_len", 40)
         for tag in tags:

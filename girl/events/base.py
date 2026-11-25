@@ -4,11 +4,13 @@ from abc import ABC
 from abc import abstractmethod
 from collections.abc import Callable
 from types import TracebackType
+from typing import TYPE_CHECKING
 from typing import Generic
 from typing import TypeVar
 from typing import TypeVarTuple
 
-from .. import world
+if TYPE_CHECKING:
+    from ..world import World
 
 # _Fn_ = TypeVar("_Fn_", bound=Callable[..., object])
 #
@@ -45,16 +47,14 @@ class Base(ABC, Generic[_R_, *_P_]):
     - the engine is stopped.
     """
 
-    # type Handler = Callable[['world.World', *_P_], _R_]
-
     @abstractmethod
     def summary(self) -> str:
         """Mostly free-form summary."""
 
     @abstractmethod
     def event(self, *a: ..., **ka: ...) -> Callable[
-        [Callable[[world.World, *_P_], _R_]],
-        Callable[[world.World, *_P_], _R_],
+        [Callable[[World, *_P_], _R_]],
+        Callable[[World, *_P_], _R_],
     ]:
         """Register an event handler, may be used as a decorator.
 
@@ -71,17 +71,15 @@ class Base(ABC, Generic[_R_, *_P_]):
         """List the ids of registered handlers."""
 
     @abstractmethod
-    def handler(self, id: str) -> Callable[[world.World, *_P_], _R_]:
+    def handler(self, id: str) -> Callable[[World, *_P_], _R_]:
         """Retrieve a handler function by id."""
 
     @abstractmethod
-    def args_from_store(self, world: world.World) -> tuple[world.World, *_P_]:
+    def args_from_store(self, world: World) -> tuple[World, *_P_]:
         """Make args that can be passed to a handler function."""
 
     @abstractmethod
-    def args_from_data(
-        self, world: world.World, *a: ..., **ka: ...
-    ) -> tuple[world.World, *_P_]:
+    def args_from_data(self, world: World, *a: ..., **ka: ...) -> tuple[World, *_P_]:
         """Make args that can be passed to a handler function."""
 
     @abstractmethod

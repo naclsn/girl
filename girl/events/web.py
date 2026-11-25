@@ -11,6 +11,7 @@ from inspect import iscoroutinefunction
 from logging import getLogger
 from pathlib import Path as StdPath
 from pathlib import PurePath
+from typing import TYPE_CHECKING
 from typing import Callable
 from typing import Literal
 from typing import TypeVar
@@ -19,7 +20,9 @@ from typing import override
 from aiohttp import web
 from yarl import URL  # XXX: transitive dep
 
-from .. import app
+if TYPE_CHECKING:
+    from ..app import App
+
 from .. import world
 from .base import AlreadyObservedError
 from .base import Base
@@ -51,8 +54,6 @@ class Request:
     Web event handlers will receive an instance of this class and
     are expected to return or yield a value with :meth:`respond`.
     """
-
-    __slots__ = ("_world", "_req", "method", "rel_url", "match_info", "_head", "_body")
 
     def __init__(
         self,
@@ -188,7 +189,7 @@ class Request:
 
 
 _Ret = Awaitable[web.StreamResponse] | AsyncGenerator[web.StreamResponse]
-HttpHandler = Callable[[world.World, Request], _Ret]
+HttpHandler = Callable[["world.World", Request], _Ret]
 _HttpHandler_ = TypeVar("_HttpHandler_", bound=HttpHandler)
 
 _Bind = tuple[str, int] | PurePath
@@ -197,7 +198,7 @@ _Bind = tuple[str, int] | PurePath
 class EventsWeb(Base[_Ret, Request]):
     """Event engine for an http server."""
 
-    def __init__(self, app: app.App):
+    def __init__(self, app: App):
         self._app = app
         self._handlers = dict[str, HttpHandler]()
 

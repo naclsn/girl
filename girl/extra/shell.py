@@ -76,13 +76,14 @@ class Shell:
     (TODO: allowlist/denylist.)
     """
 
-    __slots__ = ("_procs", "_file_means")
+    __slots__ = ("_procs", "_tags", "_file_means")
 
     def __init__(
         self,
         app: App,
         /,
         *,
+        tags: Iterable[str] = (),
         # these two in combination represent a set of enabled procedures
         # (from :mod:`procs`) which can be used from a live shell; the
         # value ``"__all__"`` is expanded to all available named then
@@ -117,6 +118,7 @@ class Shell:
             deny.remove("__all__")
             deny.update(every)
         self._procs = (allow - deny) & every
+        self._tags = set(tags)
 
         self._file_means = file_means
         # passing `None` is an undocument retro compatibility hack for convenience
@@ -144,6 +146,7 @@ class Shell:
             return await getattr(procs, name)(*args, app=app, io=io)
 
     async def _websocket(self, world: World, req: Request) -> web.StreamResponse:
+        world.tag(*self._tags)
         res = web.WebSocketResponse()
         assert req._req, "not a real request? (crafted or replayed?)"
         await res.prepare(req._req)
@@ -168,6 +171,7 @@ class Shell:
         return res
 
     async def _file(self, world: World, file: Path) -> None:
+        world.tag(*self._tags)
         if "socket" in self._file_means and file.raw.is_socket():
             try:
                 r, w = await asyncio.open_unix_connection(file)

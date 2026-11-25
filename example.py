@@ -17,7 +17,12 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 app = App(Store(BackendSqlite("ex.sqlite")))
-Shell(app, file_dirpath=Path(__file__).parent, file_glob="shell")
+Shell(
+    app,
+    file_dirpath=__file__.removesuffix("example.py"),
+    tags={"shell"},
+    file_glob="shell",
+)
 Webui(
     app,
     "localhost:8090",
@@ -45,7 +50,14 @@ async def proj(world: World, req: Request):
     b = f.read_bytes()
     logger.debug(f"response is {len(b)} bytes")
     return req.respond(body=b)
-    # return req.respond(file="pyproject.toml")  # content not in store ig
+    # return req.respond(file="pyproject.toml")  # content not tracked in store
+
+
+@app.web.event("localhost:8080", "PUT", "/reversed")
+async def revd(world: World, req: Request):
+    world.tag("reversed")
+    yield req.respond(json=list(reversed(req.json)))
+    logger.info("early response, still can do")
 
 
 @app.file.event("./", "move.*")

@@ -334,8 +334,9 @@ class _RawPdb:
 
     def __init__(self, io: Interact):
         self._io = io
-        self.FileProxy = type("FileProxy", (_RawPdb._FileProxy,), {"_pdb": self})
-        self.WebProxy = type("WebProxy", (_RawPdb._WebProxy,), {"_pdb": self})
+        stuff = {"__slots__": (), "_pdb": self}
+        self.FileProxy = type("FileProxy", (_RawPdb._FileProxy,), stuff)
+        self.WebProxy = type("WebProxy", (_RawPdb._WebProxy,), stuff)
 
     def _breakpoint(self, *, header: str | None = None):
         d = Pdb(stdin=self._io, stdout=self._io)

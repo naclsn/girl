@@ -7,6 +7,7 @@ from fnmatch import fnmatch
 from logging import getLogger
 from pathlib import Path as StdPath
 from pathlib import PurePath
+from typing import TYPE_CHECKING
 from typing import Callable
 from typing import TypeVar
 from typing import override
@@ -15,7 +16,9 @@ from asyncinotify import Inotify
 from asyncinotify import Mask
 from asyncinotify import Watch
 
-from .. import app
+if TYPE_CHECKING:
+    from ..app import App
+
 from .. import world
 from ..proxy import file
 from .base import AlreadyObservedError
@@ -32,15 +35,15 @@ _logger = getLogger(__name__)
 _MASK = Mask.CREATE | Mask.CLOSE_WRITE | Mask.EXCL_UNLINK | Mask.ONLYDIR
 _PatAndId = tuple[str, str]
 
-Path = file.ProxyPath
-FileHandler = Callable[[world.World, Path], Awaitable[None]]
+Path = file._ProxyPath
+FileHandler = Callable[["world.World", Path], Awaitable[None]]
 _FileHandler_ = TypeVar("_FileHandler_", bound=FileHandler)
 
 
 class EventsFile(Base[Awaitable[None], Path]):
     """Event engine watching files."""
 
-    def __init__(self, app: app.App):
+    def __init__(self, app: App):
         self._app = app
         self._handlers = dict[str, FileHandler]()
 

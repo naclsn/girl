@@ -6,16 +6,19 @@ from collections.abc import Iterable
 from datetime import date
 from datetime import datetime
 from logging import getLogger
+from typing import TYPE_CHECKING
 from typing import Callable
 from typing import TypeVar
 from typing import override
 
-from .. import app
+if TYPE_CHECKING:
+    from ..app import App
+
 from .. import world
 from .base import AlreadyObservedError
 from .base import Base
 
-CronHandler = Callable[[world.World], Awaitable[None]]
+CronHandler = Callable[["world.World"], Awaitable[None]]
 _CronHandler_ = TypeVar("_CronHandler_", bound=CronHandler)
 
 _logger = getLogger(__name__)
@@ -184,7 +187,7 @@ class _Schedule:
 class EventsCron(Base[Awaitable[None]]):
     """Event engine somewhat akin to crontab lines."""
 
-    def __init__(self, app: app.App):
+    def __init__(self, app: App):
         self._app = app
         self._handlers = dict[str, tuple[_Schedule, CronHandler]]()
 

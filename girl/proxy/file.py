@@ -7,13 +7,21 @@ from abc import abstractmethod
 from functools import cached_property
 from pathlib import Path
 from pathlib import PurePath
+from typing import TYPE_CHECKING
 from typing import override
 
-from .. import world
+if TYPE_CHECKING:
+    from ..world import World
 
 
 # see https://stackoverflow.com/a/61689743
-class ProxyPath(type(PurePath())):
+class _ProxyPath(type(PurePath()), ABC):
+    """Internal ABC over :class:`PurePath`.
+
+    A concret instance of this can be obtained through the :attr:`World.file`
+    proxy, see :class:`FileProxy`.
+    """
+
     __slots__ = ()
     # this not an actual instance attribute: FileProxy creates its own
     # subclass with a class-static attribute _proxy (hence not in __slots__)
@@ -39,9 +47,11 @@ class ProxyPath(type(PurePath())):
         """Open the file in write mode, dump to it, and close the file."""
         self._proxy.write_json(str(self), data)
 
+    # this base class declares __slots__ = (), so the cached_property
+    # can only work if the child class has a __dict__ (or no __slots__)
     @cached_property
     def raw(self):
-        """An actual :class:`pathlib.Path` object.
+        """A vanilla pathlib :class:`Path` object.
 
         Fs interaction through this object cannot be tracked.
         """
@@ -49,16 +59,20 @@ class ProxyPath(type(PurePath())):
 
 
 class FileProxy(ABC):
-    """Proxies file system related accesses (see :class:`world.World`).
+    """Proxies file system related accesses (see :class:`World`).
 
-    Internally uses :class:`file.Path`, see :meth:`__call__` for
-    constructing one.
+    Internally uses derivatives of ABC :class:`ProxyPath`,
+    see :meth:`__call__`::
+
+        f = world.file("./README.txt")
+        _ = f.read_text()
     """
 
-    __slots__ = ()
+    __slots__ = ("RunPath",)
 
-    @abstractmethod
-    def __init__(self, world: world.World): ...
+    def __init__(self, world: World):
+        # no __slots__ in child class, see .raw property of ABC
+        self.RunPath = type("RunPath", (_ProxyPath,), {"_proxy": self})
 
     @abstractmethod
     def read_bytes(self, path: str) -> bytes: ...
@@ -80,10 +94,6 @@ class FileProxy(ABC):
         """Open the file in write mode, dump to it, and close the file."""
         self.write_text(path, json.dumps(data))
 
-    @cached_property
-    def RunPath(self):
-        return type("RunPath", (ProxyPath,), {"_proxy": self})
-
     def __call__(self, *path_bits: str | PurePath):
         """Make an associated :class:`pathlib.Path`-like.
 
@@ -96,7 +106,8 @@ class FileProxy(ABC):
 class StoringFileProxy(FileProxy):
     __slots__ = ("_world",)
 
-    def __init__(self, world: world.World):
+    def __init__(self, world: World):
+        super().__init__(world)
         self._world = world
 
     @override
@@ -115,7 +126,8 @@ class StoringFileProxy(FileProxy):
 class LoadingFileProxy(FileProxy):
     __slots__ = ("_world",)
 
-    def __init__(self, world: world.World):
+    def __init__(self, world: World):
+        super().__init__(world)
         self._world = world
 
     @override
