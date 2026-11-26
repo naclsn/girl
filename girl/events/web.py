@@ -20,12 +20,12 @@ from typing import override
 from aiohttp import web
 from yarl import URL  # XXX: transitive dep
 
-if TYPE_CHECKING:
+if TYPE_CHECKING:  # pragma: no cover
     from ..app import App
 
 from .. import world
 from .base import AlreadyObservedError
-from .base import Base
+from .base import EventsBase
 
 _logger = getLogger(__name__)
 
@@ -195,7 +195,7 @@ _HttpHandler_ = TypeVar("_HttpHandler_", bound=HttpHandler)
 _Bind = tuple[str, int] | PurePath
 
 
-class EventsWeb(Base[_Ret, Request]):
+class EventsWeb(EventsBase[_Ret, Request]):
     """Event engine for an http server."""
 
     def __init__(self, app: App):
@@ -353,6 +353,7 @@ class EventsWeb(Base[_Ret, Request]):
             return runn
 
         self._runners = await asyncio.gather(*(_serv(*p) for p in self._apps.items()))
+        return self
 
     @override
     async def __aexit__(self, *_):

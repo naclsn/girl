@@ -16,13 +16,13 @@ from asyncinotify import Inotify
 from asyncinotify import Mask
 from asyncinotify import Watch
 
-if TYPE_CHECKING:
+if TYPE_CHECKING:  # pragma: no cover
     from ..app import App
 
 from .. import world
 from ..proxy import file
 from .base import AlreadyObservedError
-from .base import Base
+from .base import EventsBase
 
 _logger = getLogger(__name__)
 
@@ -40,7 +40,7 @@ FileHandler = Callable[["world.World", Path], Awaitable[None]]
 _FileHandler_ = TypeVar("_FileHandler_", bound=FileHandler)
 
 
-class EventsFile(Base[Awaitable[None], Path]):
+class EventsFile(EventsBase[Awaitable[None], Path]):
     """Event engine watching files."""
 
     def __init__(self, app: App):
@@ -173,6 +173,7 @@ class EventsFile(Base[Awaitable[None], Path]):
     @override
     async def __aenter__(self):
         self._task = asyncio.create_task(self._loop())
+        return self
 
     @override
     async def __aexit__(self, *_):

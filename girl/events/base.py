@@ -6,10 +6,11 @@ from collections.abc import Callable
 from types import TracebackType
 from typing import TYPE_CHECKING
 from typing import Generic
+from typing import Self
 from typing import TypeVar
 from typing import TypeVarTuple
 
-if TYPE_CHECKING:
+if TYPE_CHECKING:  # pragma: no cover
     from ..world import World
 
 # _Fn_ = TypeVar("_Fn_", bound=Callable[..., object])
@@ -29,13 +30,13 @@ _R_ = TypeVar("_R_")
 
 
 class AlreadyObservedError(Exception):
-    def __init__(self, events: type[Base[_R_, *_P_]], id: str):
+    def __init__(self, events: type[EventsBase[_R_, *_P_]], id: str):
         super().__init__()
         self.events = events
         self.id = id
 
 
-class Base(ABC, Generic[_R_, *_P_]):
+class EventsBase(ABC, Generic[_R_, *_P_]):
     """The base class for an event engine.
 
     An event engine integrates into the life-cycle of its controlling
@@ -83,7 +84,7 @@ class Base(ABC, Generic[_R_, *_P_]):
         """Make args that can be passed to a handler function."""
 
     @abstractmethod
-    async def __aenter__(self):
+    async def __aenter__(self) -> Self:
         """Called to start the engine.
 
         Prepare, setup and start anything the engine needs.

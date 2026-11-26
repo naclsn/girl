@@ -8,14 +8,12 @@ from logging import getLogger
 from time import time
 from types import TracebackType
 from typing import TYPE_CHECKING
+from typing import Self
 
-if TYPE_CHECKING:
+if TYPE_CHECKING:  # pragma: no cover
     from ..world import World
 
 _logger = getLogger(__name__)
-
-_CompressFunc = Callable[[bytes], bytes]
-_DecompressFunc = Callable[[bytes], bytes]
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,7 +32,13 @@ class RunInfoFull(RunInfoPartial):
     data: dict[str, tuple[float, bytes]]
 
 
-class Base(ABC):
+@dataclass(slots=True)
+class _Rc_Info:
+    info: RunInfoFull
+    rc: int = 0
+
+
+class BackendBase(ABC):
     """The trait a class must implement to be eligible as a backend.
 
     A backend stores data related to a run. The schema is described
@@ -110,7 +114,7 @@ class Base(ABC):
         """Free-form status report."""
 
     @abstractmethod
-    async def __aenter__(self):
+    async def __aenter__(self) -> Self:
         """Called to start the backend.
 
         Any creation of directories, file, table, .. may be performed.
@@ -150,14 +154,14 @@ class Store:
 
     def __init__(
         self,
-        backend: Base,
+        backend: BackendBase,
         /,
         *,
-        compress: _CompressFunc | None = None,
-        decompress: _DecompressFunc | None = None,
+        compress: Callable[[bytes], bytes] | None = None,
+        decompress: Callable[[bytes], bytes] | None = None,
     ):
         self._backend = backend
-        self._ongoing = dict[tuple[str, str], RunInfoFull]()
+        self._ongoing = dict[tuple[str, str], _Rc_Info]()
         self.compress = compress
         self.decompress = decompress
 
@@ -192,7 +196,7 @@ class Store:
         assert world.is_new, "weird state: store would override data"
 
         ts = time()
-        entries = self._ongoing[world.id, world.runid].data
+        entries = self._ongoing[world.id, world.runid].info.data
         if key in entries:
             search_free = (f"{key} ({n})" for n in range(99))
             key = next(nkey for nkey in search_free if nkey not in entries)
@@ -213,8 +217,10 @@ class Store:
         """
         assert not world.is_new, "weird state: load wouldn't find data"
 
-        entries = self._ongoing[world.id, world.runid].data
+        entries = self._ongoing[world.id, world.runid].info.data
         if key not in entries:
+            # FIXME/TODO: this is bullshit, it makes no sense and breaks
+            # replaying a run because it won't load the right one
             search_present = (f"{key} ({n})" for n in range(99))
             key = next(nkey for nkey in search_present if nkey in entries)
         _, data = entries[key]
@@ -231,7 +237,7 @@ class Store:
         :meth:`World.tag`).
         """
         assert world.is_new, "weird state: store would override tags"
-        self._ongoing[world.id, world.runid].tags.add(tag)
+        self._ongoing[world.id, world.runid].info.tags.add(tag)
 
     async def beginrun(self, world: World):
         """Called when begining a run (entering the world object).
@@ -242,31 +248,36 @@ class Store:
         This is not meant to be used outside library code.
         """
         pair = world.id, world.runid
-        if not world.is_new:
-            if pair not in self._ongoing:
-                run = await self._loadrun(world.runid)
-                self._ongoing.setdefault(pair, run)
-        else:
-            self._ongoing.setdefault(pair, RunInfoFull(time(), world.runid, set(), {}))
+        if world.is_new:
+            info = RunInfoFull(time(), world.runid, set(), {})
+            self._ongoing.setdefault(pair, _Rc_Info(info))
+        elif pair not in self._ongoing:
+            run = await self._loadrun(world.runid)
+            self._ongoing[pair] = _Rc_Info(run)
+
+        self._ongoing[pair].rc += 1
 
     async def finishrun(self, world: World):
         """Called uppon finishing a run (exiting the world object).
 
-        - not ``is_new``: related cache is droped;
+        - not ``is_new``: related cache is dropped when applicable;
         - yes ``is_new``: save the run to backend;
 
         This is not meant to be used outside library code.
         """
-        if not world.is_new:
-            del self._ongoing[world.id, world.runid]
-        else:
-            run = self._ongoing.pop((world.id, world.runid))
+        pair = world.id, world.runid
+        if world.is_new:
+            run = self._ongoing[pair].info
             total = sum(len(data) for _, data in run.data.values())
             _logger.info(f"flush {world!r} {len(run.data)} items {total} bytes")
             assert world.runid == run.runid
             await self._storerun(world.id, world.runid, run)
             app = world.app
             await app.hook.submit.trigger(app, world.id, world.runid, run.ts, run.tags)
+
+        self._ongoing[pair].rc -= 1
+        if 0 == self._ongoing[pair].rc:
+            del self._ongoing[pair]
 
     async def loadrun(self, runid: str):
         """Public interface to load all the data of a saved run.
@@ -279,9 +290,9 @@ class Store:
         self,
         id: str,
         *,
-        min_ts: float,
-        max_ts: float,
-        any_tag: set[str],
+        min_ts: float = 0,
+        max_ts: float = 10e10,
+        any_tag: set[str] | None = None,
     ) -> list[RunInfoPartial]:
         """List the saved runs.
 
@@ -291,7 +302,7 @@ class Store:
             id,
             min_ts=min_ts,
             max_ts=max_ts,
-            any_tag=any_tag,
+            any_tag=any_tag or set(),
         )
 
     async def knowntags(self) -> set[str]:
@@ -304,7 +315,8 @@ class Store:
 
     async def __aenter__(self):
         """Delegate to :meth:`Base.__aenter__`."""
-        return await self._backend.__aenter__()
+        await self._backend.__aenter__()
+        return self
 
     async def __aexit__(
         self,
@@ -313,4 +325,4 @@ class Store:
         traceback: TracebackType | None = None,
     ):
         """Delegate to :meth:`Base.__aexit__`."""
-        return await self._backend.__aexit__(exc_type, exc_value, traceback)
+        await self._backend.__aexit__(exc_type, exc_value, traceback)

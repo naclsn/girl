@@ -10,7 +10,7 @@ from pathlib import PurePath
 from typing import TYPE_CHECKING
 from typing import override
 
-if TYPE_CHECKING:
+if TYPE_CHECKING:  # pragma: no cover
     from ..world import World
 
 
@@ -75,10 +75,10 @@ class FileProxy(ABC):
         self.RunPath = type("RunPath", (_ProxyPath,), {"_proxy": self})
 
     @abstractmethod
-    def read_bytes(self, path: str) -> bytes: ...
+    def read_bytes(self, path: str) -> bytes: ...  # pragma: no cover
 
     @abstractmethod
-    def write_bytes(self, path: str, data: bytes): ...
+    def write_bytes(self, path: str, data: bytes): ...  # pragma: no cover
 
     def read_text(self, path: str):
         return self.read_bytes(path).decode()

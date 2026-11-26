@@ -12,7 +12,7 @@ from typing import override
 
 import aiohttp
 
-if TYPE_CHECKING:
+if TYPE_CHECKING:  # pragma: no cover
     from ..world import World
 
 _Params_ = ParamSpec("_Params_")
@@ -53,7 +53,7 @@ class WebProxy(ABC):
     """
 
     @abstractmethod
-    def __init__(self, world: World): ...
+    def __init__(self, world: World): ...  # pragma: no cover
 
     @_proxies(aiohttp.ClientSession.request)
     async def request(self, method: ..., url: ..., **kwargs: ...):

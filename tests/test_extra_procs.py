@@ -1,13 +1,31 @@
 import asyncio
+from functools import cached_property
 
+from pytest import mark
 from pytest import raises
 
 from girl.extra.procs import Interact
 
-from . import utils
+
+class mkio:
+    def __init__(self, lines: str | list[str] = ""):
+        self.lines_in: str = "".join(lines) if isinstance(lines, list) else lines
+        self.lines_out: str = ""
+
+    async def abreadline(self):
+        s, _, self.lines_in = self.lines_in.partition("\n")
+        return s.encode() + b"\n"
+
+    async def abwriteflush(self, b: bytes):
+        self.lines_out += b.decode()
+
+    @cached_property
+    def io(self):
+        "rem: must be called in async context (needs running loop)"
+        return Interact(self.abreadline, self.abwriteflush)
 
 
-@utils.sync
+@mark.asyncio
 async def test_interact_basic_sync():
     def sync_ucode(io: Interact):
         io.write("hi ")
@@ -15,7 +33,7 @@ async def test_interact_basic_sync():
         name = io.readline()
         io.writelines([name] * 4)
 
-    tio = utils.mkio("hello\n")
+    tio = mkio("hello\n")
 
     # this user code forgets to flush, writelines doesn't show yet
     await asyncio.to_thread(sync_ucode, tio.io)
@@ -30,9 +48,9 @@ async def test_interact_basic_sync():
     assert tio.lines_out == "hi hello\nhello\nhello\nhello\n"
 
 
-@utils.sync
+@mark.asyncio
 async def test_interact_basic_async():
-    tio = utils.mkio("hello\n")
+    tio = mkio("hello\n")
 
     tio.io.write("hi ")
     await tio.io.drain()

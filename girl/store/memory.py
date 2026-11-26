@@ -5,12 +5,12 @@ from bisect import bisect_right
 from copy import deepcopy
 from typing import override
 
-from .base import Base
+from .base import BackendBase
 from .base import RunInfoFull
 from .base import RunInfoPartial
 
 
-class BackendMemory(Base):
+class BackendMemory(BackendBase):
     """Dumb store backend that just uses a dictionary.
 
     Of course, everything is lost at interpreter shutdown.
@@ -63,7 +63,7 @@ class BackendMemory(Base):
 
     @override
     async def __aenter__(self):
-        pass
+        return self
 
     @override
     async def __aexit__(self, *_):

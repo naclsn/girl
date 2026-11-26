@@ -9,12 +9,12 @@ from typing import override
 
 import aiosqlite
 
-from .base import Base
+from .base import BackendBase
 from .base import RunInfoFull
 from .base import RunInfoPartial
 
 
-class BackendSqlite(Base):
+class BackendSqlite(BackendBase):
     """Back data by a couple of SQLite tables.
 
     The ``path_or_conn`` constructor argument may be a file path-like
@@ -87,7 +87,7 @@ class BackendSqlite(Base):
         delts = 0.0
         also_vacuum = False
 
-        if self.roll_nb_entries:
+        if self.roll_nb_entries is not None:
             # if asked to roll on nb of entries, find the one that would leave
             # this many after (sort by ts desc, offset skip nb, limit take 1)
             c = await self._conn.execute(
@@ -101,10 +101,10 @@ class BackendSqlite(Base):
             if ts := await c.fetchone():
                 delts = max(delts, float(ts[0]))
 
-        if self.roll_old_entries:
+        if self.roll_old_entries is not None:
             delts = max(delts, (datetime.now() - self.roll_old_entries).timestamp())
 
-        if self.roll_vacuums_size and delts:
+        if self.roll_vacuums_size is not None and delts:
             c = await self._conn.execute(
                 r"""
      SELECT page_count * page_size as size, freelist_count
@@ -120,16 +120,13 @@ class BackendSqlite(Base):
                 )
 
         if delts:
-            await self._conn.executescript(
-                rf"""
+            await self._conn.executescript(rf"""
  BEGIN;
- DELETE FROM event_runs WHERE ts <= ?;
- DELETE FROM run_data WHERE ts <= ?;
+ DELETE FROM event_runs WHERE ts <= {delts};
+ DELETE FROM run_data WHERE ts <= {delts};
  COMMIT;
  {'VACUUM;' if also_vacuum else ''}
- """,
-                (delts, delts),
-            )
+ """)
 
     @staticmethod
     def _to_tagstr(tags: set[str]) -> str:
@@ -231,8 +228,7 @@ class BackendSqlite(Base):
     @override
     async def __aenter__(self):
         self._conn = await (aiosqlite.connect(self._path) if self._path else self._conn)
-        await self._conn.executescript(
-            r"""
+        await self._conn.executescript(r"""
  PRAGMA case_sensitive_like = true; -- see `list_runs`
 
  BEGIN;
@@ -258,8 +254,8 @@ class BackendSqlite(Base):
  STRICT, WITHOUT ROWID;
 
  COMMIT;
- """,
-        )
+ """)
+        return self
 
     @override
     async def __aexit__(self, *_):

@@ -11,12 +11,12 @@ from typing import Callable
 from typing import TypeVar
 from typing import override
 
-if TYPE_CHECKING:
+if TYPE_CHECKING:  # pragma: no cover
     from ..app import App
 
 from .. import world
 from .base import AlreadyObservedError
-from .base import Base
+from .base import EventsBase
 
 CronHandler = Callable[["world.World"], Awaitable[None]]
 _CronHandler_ = TypeVar("_CronHandler_", bound=CronHandler)
@@ -184,7 +184,7 @@ class _Schedule:
         raise StopIteration
 
 
-class EventsCron(Base[Awaitable[None]]):
+class EventsCron(EventsBase[Awaitable[None]]):
     """Event engine somewhat akin to crontab lines."""
 
     def __init__(self, app: App):
@@ -317,6 +317,7 @@ class EventsCron(Base[Awaitable[None]]):
     @override
     async def __aenter__(self):
         self._task = asyncio.create_task(self._loop())
+        return self
 
     @override
     async def __aexit__(self, *_):

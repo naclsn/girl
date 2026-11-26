@@ -33,6 +33,7 @@ optional = true
 coverage = "^7.17.5"
 pydoctor = "^25.10.1"
 pytest = "^9.2.0"
+pytest-asyncio = "^1.5.0"
 
 [tool.poetry.group.dev]
 optional = true
@@ -42,4 +43,5 @@ black = "^26.10.1"
 isort = "^9.0.2"
 
 [tool.pytest.ini_options]
+asyncio_default_fixture_loop_scope = "function"
 pythonpath = "."

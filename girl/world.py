@@ -8,7 +8,7 @@ from typing import override
 
 from coolname import generate_slug
 
-if TYPE_CHECKING:
+if TYPE_CHECKING:  # pragma: no cover
     from .app import App
 
 from .proxy import file
