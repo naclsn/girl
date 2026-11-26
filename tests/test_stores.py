@@ -23,17 +23,17 @@ from pytest import raises
 from pytest_asyncio import fixture
 
 from girl.app import App
-from girl.store import memory
-from girl.store import sqlite
 from girl.store.base import RunInfoFull
 from girl.store.base import Store
+from girl.store.memory import BackendMemory
+from girl.store.sqlite import BackendSqlite
 from girl.world import World
 
 
 @fixture(
     params=[
-        (memory.BackendMemory, ()),
-        (sqlite.BackendSqlite, (":memory:",)),
+        (BackendMemory, ()),
+        (BackendSqlite, (":memory:",)),
     ],
     ids=lambda cls_args: cls_args[0].__name__,
 )
@@ -171,7 +171,7 @@ async def test_replay_multiple(store: Store):
 async def test_sqlite_from_connection():
     conn = sqlite3.connect(":memory:", check_same_thread=False)
     info = RunInfoFull(42, "runid", {"tag"}, {"key": (123, b"bytes")})
-    async with sqlite.BackendSqlite(conn) as backend:
+    async with BackendSqlite(conn) as backend:
         await backend.storerun("id", "runid", info)
         roundtrip = await backend.loadrun("runid")
     assert roundtrip == info
@@ -181,7 +181,7 @@ async def test_sqlite_from_connection():
 async def test_sqlite_from_aioconnection():
     conn = aiosqlite.connect(":memory:")
     info = RunInfoFull(42, "runid", {"tag"}, {"key": (123, b"bytes")})
-    async with sqlite.BackendSqlite(conn) as backend:
+    async with BackendSqlite(conn) as backend:
         await backend.storerun("id", "runid", info)
         roundtrip = await backend.loadrun("runid")
     assert roundtrip == info
@@ -202,7 +202,7 @@ async def test_sqlite_roll_vacuum(roll: ..., expected: list[int]):
         info = RunInfoFull(nth, f"runid-{nth}", set(), {})
         await backend.storerun("id", info.runid, info)
 
-    async with sqlite.BackendSqlite(":memory:", **roll) as backend:
+    async with BackendSqlite(":memory:", **roll) as backend:
         await stuff(1)
         await stuff(2)
         await stuff(44444444444)  # far in the future (in y3378 lmao)

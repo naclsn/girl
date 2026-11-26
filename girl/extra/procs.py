@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import sys
 from codeop import compile_command
+from collections import ChainMap
 from collections.abc import Awaitable
 from collections.abc import Coroutine
 from collections.abc import Iterable
@@ -329,65 +330,6 @@ async def lstags(*, app: App):
     return await app.store.knowntags()
 
 
-class _RawPdb:
-    """random jank, breakpoints at every corners"""
-
-    def __init__(self, io: Interact):
-        self._io = io
-        stuff = {"__slots__": (), "_pdb": self}
-        self.FileProxy = type("FileProxy", (_RawPdb._FileProxy,), stuff)
-        self.WebProxy = type("WebProxy", (_RawPdb._WebProxy,), stuff)
-
-    def _breakpoint(self, *, header: str | None = None):
-        d = Pdb(stdin=self._io, stdout=self._io)
-        d.use_rawinput = False
-        if header:
-            d.message(header)
-        """ disabled for now, not sure what i want of it...
-        # search for a user-code frame so it's not jarring to debug
-        f = sys._getframe()
-        while f and str(f.f_globals["__name__"]).startswith("girl."):
-            f = f.f_back
-        # if we went as far back as to hit the `asyncio.run(innermost)`
-        # then it means we didn't even reach into the user function yet
-        # (eg. `loading`s to re-assemble the `events.web.Request` object)
-        if f and str(f.f_globals["__name__"]).startswith("asyncio."):
-            # at minima be outside of the pacifier but xxx don't like it
-            f = sys._getframe().f_back.f_back
-        '''"""
-        f = sys._getframe(2)  # '''
-        d.set_trace(f)
-
-    class _FileProxy(LoadingFileProxy):
-        _pdb: _RawPdb
-
-        @override
-        def read_bytes(self, path: str) -> bytes:
-            call, data = True, b""
-            self._pdb._breakpoint()
-            if call:
-                data = super().read_bytes(path)
-            return data
-
-        @override
-        def write_bytes(self, path: str, data: bytes):
-            call = True
-            self._pdb._breakpoint()
-            if call:
-                super().write_bytes(path, data)
-
-    class _WebProxy(LoadingWebProxy):
-        _pdb: _RawPdb
-
-        @override
-        async def request_bytes(self, method: ..., url: ..., **kwargs: ...) -> bytes:
-            call, data = True, b""
-            self._pdb._breakpoint()
-            if call:
-                data = await super().request_bytes(method, url, **kwargs)
-            return data
-
-
 @_proc
 async def pdbrun(
     id: str,
@@ -397,7 +339,7 @@ async def pdbrun(
     app: App,
     io: Interact,
 ):
-    """Run the run, invoking a fully capable PDB before each operation."""
+    """Run the run under a fully capable PDB."""
 
     for ev in (app.cron, app.file, app.web):
         if id in ev.handlers():
@@ -406,36 +348,54 @@ async def pdbrun(
     else:
         raise ValueError(f"event handler for {id!r} not found")
 
+    class _HackHack(Pdb):
+        __globs = {"app": app, "io": io, "since": datetime.now()}
+        use_rawinput = False
+
+        @override
+        def _getval(self, arg: str):
+            # put _under_ f_globals (i think that's better? idk)
+            assert self.curframe
+            globaler: ... = ChainMap(self.curframe.f_globals, self.__globs)
+            try:
+                return eval(arg, globaler, self.curframe.f_locals)
+            except:
+                getattr(self, "_error_exc", lambda: None)()
+                raise
+
     def inner():
         "this gets sent to an isolated thread.."
 
         async def innermore():
             "..which gets its own loop so it can have its own async stuff"
-            pdb = _RawPdb(io)
             async with World(
-                app, id, runid=runid, file_class=pdb.FileProxy, web_class=pdb.WebProxy
+                app,
+                id,
+                runid=runid,
+                file_class=LoadingFileProxy,
+                web_class=LoadingWebProxy,
             ) as world:
                 ar: ... = ev.args_from_store(world)
-                if isasyncgenfunction(fn):
-                    async for _ in fn(*ar):
-                        ...
-                elif iscoroutinefunction(fn):
-                    await fn(*ar)
-                else:
-                    assert not "reachable"
+                # note that sys.stdioe **isn't** switched for io!
+                d = _HackHack(stdin=io, stdout=io)
 
-        # the `io: Interact` will still ask for tasks to be ran on the main thread
-        # (which is where its connection was created anyways); so when doing eg a
-        # `readline`, this_thread's loop will wait on the top-level task and its
-        # chain of dependencies which will block on said `readline` which sent a
-        # task for the main thread's loop to handle; it also means that pacifier
-        # can now be written sync to the condition that it does't send to main loop
-        # a task that may itself send something to main loop (..?)
-        # ---
-        # reasonably, i could send just the `_breakpoint` method to be on a different
-        # thread (kinda like how `interact` only send user code), but idk pdb usage
-        # is kinda janky enough already to not have to hop thread too often so the
-        # whole run is sent to its own thread
-        asyncio.run(innermore())
+                try:
+                    if isasyncgenfunction(fn):
+                        d.set_trace()
+                        async for _ in fn(*ar):
+                            ...
+                    elif iscoroutinefunction(fn):
+                        d.set_trace()
+                        await fn(*ar)
+                    else:
+                        assert not "reachable"
+                except SystemExit, ConnectionError:
+                    return
 
-    await asyncio.to_thread(inner)
+        # because the `io: Interact` will be used sync by Pdb, it will ask for tasks
+        # to be ran on the main thread (which is where its connection was created
+        # anyways); the whole thing needs to have its own thread with its own loop
+
+        asyncio.run(innermore())  # its own loop
+
+    await asyncio.to_thread(inner)  # its own thread

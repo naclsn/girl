@@ -50,7 +50,7 @@ class _ProxyPath(type(PurePath()), ABC):
     # this base class declares __slots__ = (), so the cached_property
     # can only work if the child class has a __dict__ (or no __slots__)
     @cached_property
-    def raw(self):
+    def raw(self):  # pragma: no cover
         """A vanilla pathlib :class:`Path` object.
 
         Fs interaction through this object cannot be tracked.

@@ -103,15 +103,11 @@ class StoringWebProxy(WebProxy):
 
     @override
     async def request(self, method: ..., url: ..., **kwargs: ...):
-        (await self._sess.request(method, url, **kwargs)).close()
+        async with self._sess.request(method, url, **kwargs):
+            ...
 
     @override
     async def request_bytes(self, method: ..., url: ..., **kwargs: ...) -> bytes:
-        # store url and params early (before the actual request)
-        # so that it's in run data even if it raises
-        params = json.dumps(kwargs).encode()
-        self._world.app.store.store(self._world, f"{method} {url} *params*", params)
-
         async with self._sess.request(method, url, **kwargs) as r:
             data = await r.read()
         self._world.app.store.store(self._world, f"{method} {url}", data)
