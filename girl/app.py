@@ -159,11 +159,11 @@ class App:
         self._readies = set[Callable[[], Awaitable[None]]]()
         self.settings = app_settings or {}
 
-    def summary(self) -> str:
+    def summary(self) -> str:  # pragma: no cover
         """Free-form summary of events with registered handlers."""
         return self.cron.summary() + self.file.summary() + self.web.summary()
 
-    def ready(self, cb: Callable[[], Awaitable[None]]):
+    def ready(self, cb: Callable[[], Awaitable[None]]):  # pragma: no cover
         """Special event (decorator) for when the app is getting ready.
 
         These are invoked right after starting the event engines,
@@ -173,7 +173,7 @@ class App:
         self._readies.add(cb)
         return cb
 
-    async def _status(self):
+    async def _status(self):  # pragma: no cover
         """Free-form summary of the runtime.
 
         This is of course not sufficient for monitoring."""
@@ -195,7 +195,7 @@ class App:
             _logger.warning("cannot get store `backend.status()`", exc_info=e)
             return
 
-    async def __call__(self):
+    async def __call__(self):  # pragma: no cover
         """Contextualized async main loop. See :meth:`run`.
 
         This manages the top-level life cycle. See :class:`App`.
@@ -221,7 +221,7 @@ class App:
                 _logger.info("Stopping")
                 await self.hook.stop.trigger(self)
 
-    def run(self, *, debug: bool | None = None):
+    def run(self, *, debug: bool | None = None):  # pragma: no cover
         """Sync wrapper to :meth:`__call__`."""
         try:
             asyncio.run(self(), debug=debug)

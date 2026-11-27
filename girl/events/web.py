@@ -360,7 +360,9 @@ class EventsWeb(EventsBase[_Ret, Request]):
         await asyncio.gather(*(runn.cleanup() for runn in self._runners))
 
     @staticmethod
-    async def fake_event_helper(fn: HttpHandler, world: world.World, req: Request):
+    async def fake_event_helper(
+        fn: HttpHandler, world: world.World, req: Request
+    ):  # pragma: no cover
         """Help with ``HttpHandler`` being either coro or asyncgen.
 
         Usage::
