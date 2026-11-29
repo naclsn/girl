@@ -6,9 +6,9 @@ from collections.abc import Callable
 from collections.abc import Iterable
 from collections.abc import Sequence
 from logging import getLogger
-from typing import Generic
 from typing import TypedDict
 from typing import TypeVarTuple
+from typing import override
 
 import aiohttp
 import aiohttp.abc
@@ -17,51 +17,35 @@ import aiohttp.typedefs
 from .events import cron
 from .events import file
 from .events import web
+from .hook import Hook
 from .store import base
 
 _logger = getLogger(__name__)
 
-_P = TypeVarTuple("_P")
+_P_ = TypeVarTuple("_P_")
 
 
-class _Hook(Generic[*_P]):
-    """Dead simple hook system for a set of even on :class:`App`,
-    see :class:`_AppHooks`.
-    """
+class _AppHook(Hook["App", *_P_, None]):
+    """Hook system for events on :class:`App`, see :class:`_AppHooks`."""
 
-    __slots__ = ("name", "_cbs")
+    __slots__ = ("name",)
 
     def __init__(self, name: str):
+        super().__init__()
         self.name = name
-        self._cbs = set[Callable[[App, *_P], Awaitable[None]]]()
 
-    def __call__(self, cb: Callable[[App, *_P], Awaitable[None]]):
-        """Register a callback for this hook.
-
-        If using a custom class with ``__call__`` op, the class
-        must also be hashable.
-        """
-        self._cbs.add(cb)
-        return cb
-
-    def remove(self, cb: Callable[[App, *_P], Awaitable[None]]):
-        """Remove a callback.
-
-        This works by python object identity (ie it must be
-        the same object that was given to :meth:`__call__`).
-        A :class:`KeyError` is raised otherwise.
-        """
-        self._cbs.remove(cb)
-
-    async def trigger(self, app: App, *ar: *_P):
-        """Trigger the hook. Every registered callback are invoked.
-
-        This should not be done manually outside library code.
-        """
-        co = [it(app, *ar) for it in self._cbs]
-        r = await asyncio.gather(*co, return_exceptions=True)
-        for err in filter(None, r):
-            _logger.error(f"in hook {self.name!r}", exc_info=err)
+    @override
+    async def trigger(  # pyright: ignore[reportIncompatibleMethodOverride]
+        self, app: App, *ar: *_P_, timeout: float | None = None
+    ):
+        try:
+            async with asyncio.timeout(timeout):
+                res, *_ = await super().trigger(app, *ar)
+            for cb, e in res.items():
+                if isinstance(e, BaseException):
+                    _logger.error(f"in hook {self.name!r} callback {cb!r}", exc_info=e)
+        except TimeoutError:
+            _logger.error(f"hook {self.name!r} timed out ({timeout}s)")
 
 
 class _AppHooks:
@@ -75,15 +59,20 @@ class _AppHooks:
     """
 
     def __init__(self):
-        self.start = _Hook[*()]("start")
+        self.start = _AppHook[*()]("start")
         """Triggered when the app starts, after @ :meth:`App.ready`;
-        contrary to @ :meth:`App.ready`, exceptions are ignored.
+        contrary to @ :meth:`App.ready`, exceptions are ignored and
+        event engines are started and already accepting events.
         """
-        self.submit = _Hook[str, str, float, set[str]]("submit")
+        self.status = _AppHook[*()]("status")
+        """Triggered every ``status_report_hours``, after introspective
+        free-form logging in :meth:`_status`.
+        """
+        self.submit = _AppHook[str, str, float, set[str]]("submit")
         """Triggered when finishing a "real event" run, after storage.
         The arguments are the id, runid, timestamp and set of tags.
         """
-        self.stop = _Hook[*()]("stop")
+        self.stop = _AppHook[*()]("stop")
         """Triggered when the app stops, before stopping events."""
 
 
@@ -123,6 +112,8 @@ class _AppSettings(TypedDict, total=False):
     """Max acceptable length for tags, defaults to 40."""
     status_report_hours: int
     """Print a free-form status report every so many (default 24) hours."""
+    hook_triggers_timeouts: float | dict[str, float]
+    """Enforce a timeout onto hooks globally or individually."""
 
 
 class App:
@@ -166,9 +157,9 @@ class App:
     def ready(self, cb: Callable[[], Awaitable[None]]):  # pragma: no cover
         """Special event (decorator) for when the app is getting ready.
 
-        These are invoked right after starting the event engines,
-        before processing anything else. In particular, an exception
-        at this point aborts everything.
+        These are invoked right after starting the store, before the
+        event engines. In particular, no events are accepted still and
+        an exception at this point aborts everything.
         """
         self._readies.add(cb)
         return cb
@@ -200,26 +191,28 @@ class App:
 
         This manages the top-level life cycle. See :class:`App`.
         """
-        async with self.store, self.cron, self.file, self.web:
+        async with self.store:
             await asyncio.gather(*(cb() for cb in self._readies))
+            async with self.cron, self.file, self.web:
 
-            await self.hook.start.trigger(self)
-            _logger.info("Running")
-            try:
-                h = 0
-                while ...:
-                    await asyncio.sleep(3600)
-                    h += 1
-                    _logger.info(f"Alive ~{h}h")
-                    if 0 == h % self.settings.get("status_report_hours", 24):
-                        await self._status()
+                await self.hook.start.trigger(self)
+                _logger.info("Running")
+                try:
+                    h = 0
+                    while ...:
+                        await asyncio.sleep(3600)
+                        h += 1
+                        _logger.info(f"Alive ~{h}h")
+                        if 0 == h % self.settings.get("status_report_hours", 24):
+                            await self._status()
+                            await self.hook.status.trigger(self)
 
-            except (KeyboardInterrupt, asyncio.CancelledError):
-                pass
+                except (KeyboardInterrupt, asyncio.CancelledError):
+                    pass
 
-            finally:
-                _logger.info("Stopping")
-                await self.hook.stop.trigger(self)
+                finally:
+                    _logger.info("Stopping")
+                    await self.hook.stop.trigger(self)
 
     def run(self, *, debug: bool | None = None):  # pragma: no cover
         """Sync wrapper to :meth:`__call__`."""

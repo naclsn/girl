@@ -90,13 +90,10 @@ class BackendSqlite(BackendBase):
         if self.roll_nb_entries is not None:
             # if asked to roll on nb of entries, find the one that would leave
             # this many after (sort by ts desc, offset skip nb, limit take 1)
-            c = await self._conn.execute(
-                rf"""
+            c = await self._conn.execute(f"""
  SELECT ts FROM event_runs ORDER BY ts DESC
  LIMIT 1 OFFSET {self.roll_nb_entries}
- """,
-                (),
-            )
+ """)
             # will not find any if there are less than nb entries total
             if ts := await c.fetchone():
                 delts = max(delts, float(ts[0]))
@@ -105,13 +102,10 @@ class BackendSqlite(BackendBase):
             delts = max(delts, (datetime.now() - self.roll_old_entries).timestamp())
 
         if self.roll_vacuums_size is not None and delts:
-            c = await self._conn.execute(
-                r"""
+            c = await self._conn.execute("""
      SELECT page_count * page_size as size, freelist_count
      FROM pragma_page_count(), pragma_freelist_count(), pragma_page_size()
-     """,
-                (),
-            )
+     """)
             if size_free := await c.fetchone():
                 size, free = map(int, size_free)
                 also_vacuum = (
@@ -120,7 +114,7 @@ class BackendSqlite(BackendBase):
                 )
 
         if delts:
-            await self._conn.executescript(rf"""
+            await self._conn.executescript(f"""
  BEGIN;
  DELETE FROM event_runs WHERE ts <= {delts};
  DELETE FROM run_data WHERE ts <= {delts};
@@ -143,15 +137,15 @@ class BackendSqlite(BackendBase):
         # see comment at `__init__`
         async with self._store_grouping_lock:
             await self._conn.execute(
-                r"INSERT INTO event_runs VALUES (?, ?, ?, ?)",
+                "INSERT INTO event_runs VALUES (?, ?, ?, ?)",
                 (id, runid, run.ts, self._to_tagstr(run.tags)),
             )
             await self._conn.executemany(
-                r"INSERT INTO run_data VALUES (?, ?, ?, ?)",
+                "INSERT INTO run_data VALUES (?, ?, ?, ?)",
                 [(runid, key, ts, data) for key, (ts, data) in run.data.items()],
             )
             await self._conn.executemany(
-                r"INSERT INTO known_tags VALUES (?) ON CONFLICT DO NOTHING",
+                "INSERT INTO known_tags VALUES (?) ON CONFLICT DO NOTHING",
                 [(tag,) for tag in run.tags],
             )
             await self._conn.commit()
@@ -160,14 +154,14 @@ class BackendSqlite(BackendBase):
     @override
     async def loadrun(self, runid: str):
         c = await self._conn.execute(
-            r"SELECT ts, tags FROM event_runs WHERE ? = runid",
+            "SELECT ts, tags FROM event_runs WHERE ? = runid",
             (runid,),
         )
         if (one := await c.fetchone()) is None:
             raise LookupError(f"no run for {runid!r}")
         ts, tagstr = one
         all = await self._conn.execute_fetchall(
-            r"SELECT key, ts, data FROM run_data WHERE ? = runid ORDER BY ts",
+            "SELECT key, ts, data FROM run_data WHERE ? = runid ORDER BY ts",
             (runid,),
         )
         data = {key: (ts, data) for key, ts, data in all}
@@ -197,7 +191,7 @@ class BackendSqlite(BackendBase):
             else ""
         )
         all = await self._conn.execute_fetchall(
-            rf"""
+            f"""
  SELECT ts, runid, tags FROM event_runs
  WHERE ? = id AND ts BETWEEN ? AND ? {and_maybe_by_tag}
  ORDER BY ts
@@ -216,13 +210,10 @@ class BackendSqlite(BackendBase):
 
     @override
     async def status(self):
-        c = await self._conn.execute(
-            r"""
+        c = await self._conn.execute("""
  SELECT (page_count - freelist_count) * page_size as size
  FROM pragma_page_count(), pragma_freelist_count(), pragma_page_size()
- """,
-            (),
-        )
+ """)
         return f"{int((await c.fetchone() or (0,))[0]):_} B"
 
     @override
