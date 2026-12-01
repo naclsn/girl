@@ -200,7 +200,9 @@ class EventsWeb(EventsBase[_Ret, Request]):
 
     def __init__(self, app: App):
         self._app = app
-        self._handlers = dict[str, HttpHandler]()
+        self._handlers = dict[
+            str, tuple[Callable[[web.Request], Awaitable[web.Response]], HttpHandler]
+        ]()
 
         self._apps = defaultdict[_Bind, web.Application](web.Application)
 
@@ -248,14 +250,14 @@ class EventsWeb(EventsBase[_Ret, Request]):
             if id in self._handlers:
                 raise AlreadyObservedError(__class__, id)
 
-            ret_fn = fn  # HACK: circumvent type narrowing being dum
-
             if isasyncgenfunction(fn):
 
                 async def wrapper(req: web.Request):
                     w = await world.World(self._app, id).__aenter__()
                     _logger.debug(f"Web event with {w!r} (generator - will resume)")
                     reqq = await Request._from_aiohttp(w, req)
+                    _, fn = self._handlers[id]
+                    assert isasyncgenfunction(fn)
                     gen = fn(w, reqq)
                     try:
                         res: web.Response = await anext(gen)
@@ -275,16 +277,18 @@ class EventsWeb(EventsBase[_Ret, Request]):
                     async with world.World(self._app, id) as w:
                         _logger.debug(f"Web event with {w!r}")
                         reqq = await Request._from_aiohttp(w, req)
+                        _, fn = self._handlers[id]
+                        assert iscoroutinefunction(fn)
                         res: web.Response = await fn(w, reqq)
                         return res
 
             else:
                 raise TypeError("handler should be async def with optionally a yield")
 
-            setattr(wrapper, "__wrapped__", ret_fn)
+            setattr(wrapper, "__wrapped__", fn)
             self._apps[bindd].router.add_route(method, path, wrapper)
-            self._handlers[id] = fn
-            return ret_fn
+            self._handlers[id] = (wrapper, fn)
+            return fn
 
         return adder
 
@@ -294,7 +298,7 @@ class EventsWeb(EventsBase[_Ret, Request]):
 
     @override
     def handler(self, id: str):
-        return self._handlers[id]
+        return self._handlers[id][1]
 
     @override
     def args_from_store(self, world: world.World):

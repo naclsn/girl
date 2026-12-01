@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import asyncio
 import sys
+import importlib
 from codeop import compile_command
+from pathlib import Path as StdPath
+from pathlib import PurePath
 from collections import ChainMap
 from collections.abc import Awaitable
 from collections.abc import Coroutine
@@ -23,12 +26,14 @@ from traceback import format_exception
 from typing import IO
 from typing import Any
 from typing import Callable
+from typing import TypedDict
 from typing import TypeVar
 from typing import override
 
 from ..app import App
 from ..proxy.file import LoadingFileProxy
 from ..proxy.web import LoadingWebProxy
+from ..store.base import SearchTagSets
 from ..world import World
 
 _logger = getLogger(__name__)
@@ -279,11 +284,18 @@ async def lshandlers(filt: str = "all:*", /, *, app: App):
     )
 
 
+class SearchTagSetsPlain_(TypedDict):
+    all: list[str]
+    any: list[str]
+    none: list[str]
+
+
 @_proc
 async def lsevents(
     filt: str = "all:*",
     min_ts: float | str | datetime = 0,
     max_ts: float | str | datetime = 10e10,
+    # TODO: SearchTagSetsPlain_ | SearchTagSets
     any_tag: set[str] | list[str] | None = None,
     /,
     *,
@@ -399,3 +411,35 @@ async def pdbrun(
         asyncio.run(innermore())  # its own loop
 
     await asyncio.to_thread(inner)  # its own thread
+
+
+@_proc
+async def reloadevent(id: str, /, *, app: App):
+    """Re-imports a handler and replace it.
+
+    If this sounds like jank, it's because it likely is;
+    do it if you really want and you're feeling lucky, kid.
+    """
+
+    for ev in (app.cron, app.file, app.web):
+        if id in ev.handlers():
+            fn = ev.handler(id)
+            break
+    else:
+        raise ValueError(f"event handler for {id!r} not found")
+
+    fn = getattr(importlib.reload(importlib.import_module(fn.__module__)), fn.__name__)
+
+    # there's intentionally no official public api to mess with these...
+    match ev:
+        case app.cron:
+            sched, _ = ev._handlers.pop(id)
+            ev._handlers[id] = (sched, fn)
+        case app.file:
+            ev._handlers[id] = fn
+        case app.web:
+            wrapper, _ = ev._handlers.pop(id)
+            setattr(wrapper, "__wrapped__", fn)
+            ev._handlers[id] = (wrapper, fn)
+        case _:
+            assert not 'reachable'

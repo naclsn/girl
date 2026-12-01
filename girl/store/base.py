@@ -32,10 +32,13 @@ class RunInfoFull(RunInfoPartial):
     data: dict[str, tuple[float, bytes]]
 
 
-@dataclass(slots=True)
-class _Rc_Info:
-    info: RunInfoFull
-    rc: int = 0
+@dataclass(frozen=True, slots=True)
+class SearchTagSets:
+    """Sets of tags describing a complex search."""
+
+    all: set[str]
+    any: set[str]
+    none: set[str]
 
 
 class BackendBase(ABC):
@@ -131,6 +134,12 @@ class BackendBase(ABC):
 
         The backend may first finish ongoing transactions.
         """
+
+
+@dataclass(slots=True)
+class _Rc_Info:
+    info: RunInfoFull
+    rc: int = 0
 
 
 class Store:

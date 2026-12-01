@@ -4,6 +4,8 @@ from base64 import b64decode
 from collections.abc import Awaitable
 from collections.abc import Callable
 from collections.abc import Iterable
+from functools import cached_property
+from typing import cast
 from logging import getLogger
 from pathlib import PurePath
 from typing import Literal
@@ -12,8 +14,10 @@ from aiohttp import web
 
 from ...app import App
 from ...events.web import Request
+from ...store.base import SearchTagSets
 from ...world import World
 from .. import procs
+from ..procs import SearchTagSetsPlain_
 
 _logger = getLogger(__name__)
 
@@ -63,7 +67,7 @@ class Webui:
         query_default_backrange: float = 60 * 60 * 24,
         # these tags will be added by default to the search filters;
         # they can then be edited just like any other added manually
-        initial_search_tags: Iterable[str] = (),
+        initial_search_tags: Iterable[str] | SearchTagSets | SearchTagSetsPlain_ = (),
         # how many notifs will be at most put in the feed's list
         notif_limit: int = 500,
         # whether or not to use a web socket for live feed
@@ -82,11 +86,22 @@ class Webui:
         # (within the confins of existing event handlers)
         allow_inject: bool = True,  # TODO
     ):
+
         self._subpath = subpath
         self._tags = set(tags)
         self._basic_auth_passwd = basic_auth_passwd
         self._query_default_backrange = query_default_backrange
-        self._initial_search_tags = set(initial_search_tags)
+        if isinstance(initial_search_tags, SearchTagSets):
+            self._initial_search_tags = initial_search_tags
+        elif isinstance(initial_search_tags, dict):
+            istp = cast(SearchTagSetsPlain_, initial_search_tags)
+            self._initial_search_tags = SearchTagSets(
+                set(istp["all"]), set(istp["any"]), set(istp["none"])
+            )
+        else:
+            self._initial_search_tags = SearchTagSets(
+                set(), set(initial_search_tags), set()
+            )
         self._notif_limit = notif_limit
         self._notif_web_socket = notif_web_socket
         self._app_name = app_name
@@ -103,14 +118,18 @@ class Webui:
         app.web.event(bind, "GET", f"{subpath}/-/api/data")(self._api_data)
         app.web.event(bind, "GET", f"{subpath}/-/api/tags")(self._api_tags)
 
-    @property
+    @cached_property
     def sitelocal(self):
         return {
             "subpath": self._subpath,
             "tags": list(self._tags),
             "basic_auth_passwd": self._basic_auth_passwd is not None,
             "query_default_backrange": self._query_default_backrange,
-            "initial_search_tags": list(self._initial_search_tags),
+            "initial_search_tags": {
+                "all": list(self._initial_search_tags.all),
+                "any": list(self._initial_search_tags.all),
+                "none": list(self._initial_search_tags.all),
+            },
             "notif_limit": self._notif_limit,
             "notif_web_socket": self._notif_web_socket,
             "app_name": self._app_name,

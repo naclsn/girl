@@ -24,8 +24,10 @@ class WebProxy
 """
 
 import json as jsonn
-from pathlib import Path
+from pathlib import Path as StdPath
 from unittest.mock import AsyncMock
+from collections.abc import Callable
+from typing import TypeVar
 from unittest.mock import Mock
 from unittest.mock import patch
 
@@ -37,6 +39,8 @@ from pytest_asyncio import fixture
 from girl.app import App
 from girl.proxy.file import LoadingFileProxy
 from girl.proxy.file import StoringFileProxy
+from girl.proxy.file import _ProxyPath
+from girl.proxy.web import WebProxy
 from girl.proxy.web import LoadingWebProxy
 from girl.proxy.web import StoringWebProxy
 from girl.store.base import RunInfoFull
@@ -78,16 +82,29 @@ async def loading_proxies(request: FixtureRequest, meme: App):
         yield world
 
 
+_T_ = TypeVar("_T_")
+
+
+def _fileops(
+    *ops: Callable[[_ProxyPath], _T_]
+) -> tuple[Callable[[_ProxyPath], _T_], ...]:
+    return ops
+
+
+def _webops(*ops: Callable[[WebProxy], _T_]) -> tuple[Callable[[WebProxy], _T_], ...]:
+    return ops
+
+
 @mark.parametrize(
     "read_op",
-    [  # pyright: ignore[reportUnknownArgumentType]
+    _fileops(
         lambda f: (f.read_bytes(), b"true"),
         lambda f: (f.read_text(), "true"),
         lambda f: (f.read_json(), True),
-    ],
+    ),
     ids=["read_bytes", "read_text", "read_json"],
 )
-def test_storing_file_read_ops(storing_proxies: World, tmp_path: Path, read_op: ...):
+def test_storing_file_read_ops(storing_proxies: World, tmp_path: StdPath, read_op: ...):
     thefile = tmp_path / "thefile"
     thefile.write_bytes(jsonn.dumps(True).encode())
 
@@ -103,14 +120,16 @@ def test_storing_file_read_ops(storing_proxies: World, tmp_path: Path, read_op: 
 
 @mark.parametrize(
     "write_op",
-    [  # pyright: ignore[reportUnknownArgumentType]
+    _fileops(
         lambda f: f.write_bytes(b"true"),
         lambda f: f.write_text("true"),
         lambda f: f.write_json(True),
-    ],
+    ),
     ids=["write_bytes", "write_text", "write_json"],
 )
-def test_storing_file_write_ops(storing_proxies: World, tmp_path: Path, write_op: ...):
+def test_storing_file_write_ops(
+    storing_proxies: World, tmp_path: StdPath, write_op: ...
+):
     thefile = tmp_path / "thefile"
 
     theproxyfile = storing_proxies.file(tmp_path / "thefile")
@@ -121,14 +140,14 @@ def test_storing_file_write_ops(storing_proxies: World, tmp_path: Path, write_op
 
 @mark.parametrize(
     "read_op",
-    [  # pyright: ignore[reportUnknownArgumentType]
+    _fileops(
         lambda f: (f.read_bytes(), b"true"),
         lambda f: (f.read_text(), "true"),
         lambda f: (f.read_json(), True),
-    ],
+    ),
     ids=["read_bytes", "read_text", "read_json"],
 )
-def test_loading_file_read_ops(loading_proxies: World, tmp_path: Path, read_op: ...):
+def test_loading_file_read_ops(loading_proxies: World, tmp_path: StdPath, read_op: ...):
     thefile = tmp_path / "thefile"
 
     # ensure no data case behaves; the set of exceptions observed is wack:
@@ -150,14 +169,16 @@ def test_loading_file_read_ops(loading_proxies: World, tmp_path: Path, read_op: 
 
 @mark.parametrize(
     "write_op",
-    [  # pyright: ignore[reportUnknownArgumentType]
+    _fileops(
         lambda f: f.write_bytes(b"true"),
         lambda f: f.write_text("true"),
         lambda f: f.write_json(True),
-    ],
+    ),
     ids=["write_bytes", "write_text", "write_json"],
 )
-def test_loading_file_write_ops(loading_proxies: World, tmp_path: Path, write_op: ...):
+def test_loading_file_write_ops(
+    loading_proxies: World, tmp_path: StdPath, write_op: ...
+):
     # literally all just no-op so whatever
     theproxyfile = loading_proxies.file(tmp_path / "thefile")
     write_op(theproxyfile)
@@ -165,12 +186,12 @@ def test_loading_file_write_ops(loading_proxies: World, tmp_path: Path, write_op
 
 @mark.parametrize(
     "request_op",
-    [  # pyright: ignore[reportUnknownArgumentType]
+    _webops(
         lambda w: (w.request_bytes("GET", "http://a.bc"), b"true"),
         lambda w: (w.request_text("GET", "http://a.bc"), "true"),
         lambda w: (w.request_json("GET", "http://a.bc"), True),
         lambda w: (w.request("GET", "http://a.bc"), ...),  # rem: doesn't store
-    ],
+    ),
     ids=["request_bytes", "request_text", "request_json", "request"],
 )
 @mark.asyncio
@@ -181,11 +202,12 @@ async def test_storing_web_request_ops(storing_proxies: World, request_op: ...):
     RequestCtx.__aenter__.return_value = result
     instance = Mock()
     instance.request.return_value = RequestCtx
+    instance.raise_for_status = False
     instance.close = AsyncMock()
     with patch("aiohttp.ClientSession", Mock(return_value=instance)):
 
         actual, expected = request_op(storing_proxies.web)
-        if expected is ...:  # special case for non-tracking `request()`
+        if expected is ...:  # special case for non-tracking `request()` (see paramz)
             assert await actual is None
             return
         assert await actual == expected
@@ -198,23 +220,23 @@ async def test_storing_web_request_ops(storing_proxies: World, request_op: ...):
 
 @mark.parametrize(
     "request_op",
-    [  # pyright: ignore[reportUnknownArgumentType]
+    _webops(
         lambda w: (w.request_bytes("GET", "http://a.bc"), b"true"),
         lambda w: (w.request_text("GET", "http://a.bc"), "true"),
         lambda w: (w.request_json("GET", "http://a.bc"), True),
         lambda w: (w.request("GET", "http://a.bc"), ...),  # rem: doesn't store
-    ],
+    ),
     ids=["request_bytes", "request_text", "request_json", "request"],
 )
 @mark.asyncio
 async def test_loading_web_request_ops(loading_proxies: World, request_op: ...):
-    a, e = request_op(loading_proxies.web)
-    if e is ...:  # special case for non-tracking `request()`
-        await a
+    actual, expected = request_op(loading_proxies.web)
+    if expected is ...:  # special case for non-tracking `request()` (see paramz)
+        await actual
     else:
-        # ensure no data case behaves; raises within coro so RuntimeError
+        # ensure the no data case behaves; raises within coro so RuntimeError
         with raises(RuntimeError):
-            await a
+            await actual
 
     # hack but don't use app.store.store bc not world.is_new
     pair = loading_proxies.id, loading_proxies.runid

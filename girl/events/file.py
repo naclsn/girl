@@ -155,6 +155,7 @@ class EventsFile(EventsBase[Awaitable[None], Path]):
                     for pat, id in self._watched[event.watch]
                     if fnmatch(str(event.name), pat)
                 )
+                # TODO: could find multiple, na? filter and for create_task?
                 found = next(search, None)
                 if not found:
                     continue

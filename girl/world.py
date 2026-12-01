@@ -139,4 +139,4 @@ class World:
 
     @override
     def __repr__(self):
-        return f"<world {self.id!r} {self.runid!r}>"
+        return f"<world.World {self.id!r} {self.runid!r}>"

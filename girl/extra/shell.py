@@ -141,7 +141,7 @@ class Shell:
         rpc: list[str] = json.loads(req)
         name, *args = rpc
         if name not in self._procs:
-            return f"method not allowed: {name!r}"
+            return f"method unknown or not allowed: {name!r}"
         else:
             return await getattr(procs, name)(*args, app=app, io=io)
 

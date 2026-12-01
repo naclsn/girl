@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from abc import ABC
 from abc import abstractmethod
+from collections.abc import Awaitable
 from typing import TYPE_CHECKING
 from typing import Callable
 from typing import Concatenate
@@ -10,6 +11,7 @@ from typing import ParamSpec
 from typing import TypeVar
 from typing import override
 
+# not using direct 'from' import for mocking to work
 import aiohttp
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -108,9 +110,24 @@ class StoringWebProxy(WebProxy):
 
     @override
     async def request_bytes(self, method: ..., url: ..., **kwargs: ...) -> bytes:
-        async with self._sess.request(method, url, **kwargs) as r:
+        raise_for_status: bool | Callable[[aiohttp.ClientResponse], Awaitable[None]] = (
+            kwargs.pop("raise_for_status", self._sess.raise_for_status)
+        )
+
+        async with self._sess.request(
+            method,
+            url,
+            **kwargs,
+            raise_for_status=False,  # don't raise yet, lemme save data first
+        ) as r:
             data = await r.read()
         self._world.app.store.store(self._world, f"{method} {url}", data)
+
+        if callable(raise_for_status):
+            await raise_for_status(r)
+        elif raise_for_status:
+            r.raise_for_status()
+
         return data
 
 

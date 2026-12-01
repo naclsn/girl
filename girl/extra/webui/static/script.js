@@ -1,9 +1,9 @@
 /*-*/; onload = function() { 'use strict'; fetch('-/sitelocal.json').then(r => r.json()).then(/** @param {{
     subpath: string,
-    tags: Array<string>,
+    tags: string[],
     basic_auth_passwd: boolean,
     query_default_backrange: number,
-    initial_search_tags: Array<string>,
+    initial_search_tags: {all: string[], any: string[], none: string[]}, // TODO
     notif_limit: number,
     notif_web_socket: boolean,
     app_name: string,
@@ -182,8 +182,8 @@
 
         /** @type {HTMLInputElement} */ text;
         /** @type {HTMLDataListElement} */ datalist;
-        /** @type {Set<string>} */ current_tags = new Set(config.initial_search_tags);
-        /** @type {number} */ current_has_positive_tags = config.initial_search_tags.reduce((n, tag) => n + ('-' != tag[0]), 0);
+        /** @type {Set<string>} */ current_tags = new Set(config.initial_search_tags.any);
+        /** @type {number} */ current_has_positive_tags = config.initial_search_tags.any.reduce((n, tag) => n + ('-' != tag[0]), 0);
         /** @type {Set<string>} */ all_known_tags = new Set;
 
         constructor() {
@@ -192,6 +192,12 @@
 
             this.text = this.shadowRoot.getElementById('text');
             this.datalist = this.shadowRoot.getElementById('known-list');
+
+            for (const tag of this.current_tags) {
+                const pill = document.createElement(TagPillCE.tag);
+                pill.setTag(tag);
+                this.text.before(pill);
+            }
 
             this.text.onfocus = _ => fetch('-/api/tags')
                 .then(r => r.json())
@@ -205,6 +211,15 @@
             this.text.onkeydown = e => {
                 if ('Backspace' === e.key && !this.text.value.length && this.current_tags.size)
                     this.deleteTag(this.text.previousElementSibling.tag);
+                if ('Tab' === e.key && this.text.value.length) {
+                    e.preventDefault();
+                    for (const tag of this.all_known_tags)
+                        if (tag.startsWith(this.text.value)) {
+                            this.addTag(tag);
+                            this.text.value = "";
+                            break;
+                        }
+                }
             };
             this.text.oninput = _ => this.text.style.width = this.text.value.length + 'ch';
         }
@@ -386,7 +401,7 @@
 
     // XXX: slap-meta
     onkeydown = e => {
-        if (e.ctrlKey && 'k' === e.key) {
+        if (e.ctrlKey && 'k' === e.key || '/' === e.key) {
             e.preventDefault();
             document.body.firstElementChild.shadowRoot.getElementById('tags').shadowRoot.getElementById('text').focus();
         }
