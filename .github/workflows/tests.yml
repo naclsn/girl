@@ -1,0 +1,92 @@
+name: Tests
+on:
+  push:
+  pull_request:
+  workflow_call:
+    input:
+      artifacts: {type: boolean}
+
+permissions:
+  contents: read
+  code-quality: write
+
+jobs:
+  lint:
+    name: Formatting
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: pipx install poetry
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: poetry
+      - run: poetry install --no-interaction --no-root --with ci
+      - run: poetry run isort --check-only --diff girl/ tests/
+      - run: poetry run black --check --diff girl/ tests/
+
+  tests:
+    name: Test ${{matrix.python-version}}
+    needs: [lint]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.12', '3.13', '3.14']
+    steps:
+      - uses: actions/checkout@v7
+      - run: pipx install poetry
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{matrix.python-version}}
+          cache: poetry
+      - run: poetry install --no-interaction --no-root --with ci
+      - run: poetry run coverage run
+      - run: poetry run coverage report
+      - run: poetry run coverage html
+      - run: poetry run coverage lcov
+      - run: poetry run coverage xml
+      - if: github.event_name != 'workflow_call'
+        uses: actions/upload-code-coverage@v1
+        with:
+          file: coverage.xml
+          language: Python
+          label: code-coverage/pytest
+      - if: ${{input.artifact}}
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-${{matrix.python-version}}
+          path: |
+            htmlcov/
+            coverage.lcov
+          if-no-files-found: error
+          retention-days: 5
+
+  docs:
+    name: API docs
+    needs: [lint, tests]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: pipx install poetry
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: poetry
+      - run: poetry install --no-interaction --no-root --with ci
+      - run: >
+          pydoctor
+            --docformat restructuredtext
+            --intersphinx https://docs.python.org/3/objects.inv
+            --intersphinx https://aiohttp.readthedocs.io/en/stable/objects.inv
+            --intersphinx https://asyncinotify.readthedocs.io/en/stable/objects.inv
+            --intersphinx https://coolname.readthedocs.io/en/stable/objects.inv
+            --warnings-as-errors
+            girl
+      - if: ${{input.artifact}}
+        uses: actions/upload-artifact@v7
+        with:
+          name: documentation
+          path: apidoc/
+          if-no-files-found: error
+          retention-days: 5

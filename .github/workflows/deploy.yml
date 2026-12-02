@@ -1,0 +1,77 @@
+name: Deploy
+on:
+  push:
+    branches: [main]
+    tags: ['*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  ci:
+    uses: ./.github/workflows/tests.yml
+    with:
+      artifacts: true
+
+  publish-docs:
+    name: Publish API docs
+    needs: [ci]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: documentation
+          path: build/documentation
+      - uses: actions/download-artifact@v8
+        with:
+          name: coverage-3.12
+          path: build/coverage
+      - uses: actions/checkout@v7
+        with:
+          ref: pages
+          path: pages
+
+      # ./
+      #   .nojekyll
+      #   index.html
+      #   versions.json
+      #   <tag|dev>/
+      #     index.html
+      #     htmlcov/index.html
+      #     coverage.lcov
+      #   latest @-> <tag>/
+      - run: |
+          dest=${GITHUB_REF#refs/tags/}
+          [ "$GITHUB_REF" = "$dest" ] && dest=dev
+          rm -rf pages/$dest/
+          mv build/documentation pages/$dest
+          mv build/coverage/* pages/$dest/
+          cd pages/
+          versions=`ls -d [0-9]*/ |tr -d / |sort -V -r`
+          if [ dev != $dest ]
+          then
+            latest=${versions%%[[:space:]]*}
+            echo Newest release: $latest
+            [ $latest = $dest ] && ln -sf $dest latest
+          fi
+          {
+            echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>hi :3</title></head><body><h1>hi :3</h1><ul>'
+            for v in dev latest $versions
+            do echo "<li>$v: <a href='$v/index.html'>API docs</a> &middot; <a href='$v/htmlcov/index.html'>coverage</a></li>"
+            done
+            echo '</ul></body></html>'
+          } >index.html
+          {
+            printf '{"versions":['
+            printf '"%s",' dev latest $versions |sed s/,\$//
+            echo ']}'
+          } >versions.json
+          git add -A
+          if git diff --cached --quiet
+          then echo Nothing to publish
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git commit -m "Publish docs for $dest"
+            git push
+          fi
