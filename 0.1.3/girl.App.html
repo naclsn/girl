@@ -1,0 +1,855 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
+          "DTD/xhtml1-strict.dtd">
+<html>
+  
+
+  <head>
+    
+    <title>girl.App</title>
+    <meta name="generator" content="pydoctor 25.10.1"> 
+        
+    </meta>
+    <meta http-equiv="Content-Type" content="text/html;charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1 maximum-scale=1" />
+    <link rel="stylesheet" type="text/css" href="bootstrap.min.css" />
+    <link rel="stylesheet" type="text/css" href="apidocs.css" />
+    <link rel="stylesheet" type="text/css" href="extra.css" />
+    
+</head>
+
+  <body>
+
+    
+
+    <nav class="navbar navbar-default mainnavbar">
+      
+  
+  <div class="container-fluid">
+
+
+    <div class="navbar-header">
+      
+      <div class="navlinks">
+        <span class="navbar-brand">
+          girl <a href="index.html">API Documentation</a>
+        </span>
+
+        <a href="moduleIndex.html">
+          Modules
+        </a>
+
+        <a href="classIndex.html">
+          Classes
+        </a>
+
+        <a href="nameIndex.html">
+          Names
+        </a>
+
+        <div id="search-box-container">
+          <div class="input-group">
+            <input id="search-box" type="search" name="search-query" placeholder="Search..." aria-label="Search" minlength="2" class="form-control" autocomplete="off" />
+            
+            <span class="input-group-btn">
+              <a style="display: none;" class="btn btn-default" id="search-clear-button" title="Clear" onclick="clearSearch()"><img src="fonts/x-circle.svg" alt="Clear" /></a>
+              <a class="btn btn-default" id="apidocs-help-button" title="Help" href="apidocs-help.html"><img src="fonts/info.svg" alt="Help" /></a>
+            </span>
+          </div>
+        </div>
+
+      </div>
+
+      <div id="search-results-container" style="display: none;">
+        
+        <div id="search-buttons">
+          <span class="label label-default" id="search-docstrings-button">
+          <label class="checkbox-inline">
+            <input type="checkbox" id="toggle-search-in-docstrings-checkbox" value="false" onclick="toggleSearchInDocstrings()">
+              search in docstrings
+            </input>
+          </label>
+          </span>
+          
+        </div>
+        
+        <noscript>
+            <h1>Cannot search: JavaScript is not supported/enabled in your browser.</h1>
+        </noscript>
+
+        <div id="search-status"> </div>
+
+        <div class="warning" id="search-warn-box" style="display: none;">
+          <p class="rst-last"><span id="search-warn"></span></p>
+        </div>
+
+        <table id="search-results">
+          <!-- Filled dynamically by JS -->
+        </table>
+        
+        <div style="margin-top: 10px;">
+          <p>For more information on the search, visit the <a href="apidocs-help.html#rst-search">help page</a>.</p>
+        </div>
+      </div>
+
+    </div>
+
+
+  </div>
+</nav>
+    
+    <div class="container-fluid">
+
+      <!-- Side navigation -->
+      <div class="sidebarcontainer" style="display: none;">
+        
+        <div class="sidebar"><nav class="sidebar">
+  
+
+  <div>
+
+      <div class="thingTitle">
+        <span>Class</span>
+        <code class="thisobject"><a href="girl.App.html" class="internal-link" title="This class"><wbr></wbr>App</a></code> 
+      </div>
+      
+      <div>
+        
+
+        
+         
+
+        
+        
+
+        <div class="childrenKindTitle">Methods</div>
+        <ul>
+    
+    <li class="">
+        
+        
+        
+
+        
+            <div class="itemName"><code><a href="#__call__" class="internal-link" title="girl.App.__call__">__call__</a></code>
+            </div>
+        
+
+    </li><li class="">
+        
+        
+        
+
+        
+            <div class="itemName"><code><a href="#__init__" class="internal-link" title="girl.App.__init__">__init__</a></code>
+            </div>
+        
+
+    </li><li class="">
+        
+        
+        
+
+        
+            <div class="itemName"><code><a href="#ready" class="internal-link" title="girl.App.ready">ready</a></code>
+            </div>
+        
+
+    </li><li class="">
+        
+        
+        
+
+        
+            <div class="itemName"><code><a href="#run" class="internal-link" title="girl.App.run">run</a></code>
+            </div>
+        
+
+    </li><li class="">
+        
+        
+        
+
+        
+            <div class="itemName"><code><a href="#summary" class="internal-link" title="girl.App.summary">summary</a></code>
+            </div>
+        
+
+    </li><li class="private">
+        
+        
+        
+
+        
+            <div class="itemName"><code><a href="#_status" class="internal-link" title="girl.App._status">_status</a></code>
+            </div>
+        
+
+    </li>
+</ul> 
+
+        
+         
+
+        <div class="childrenKindTitle">Attributes</div>
+        <ul>
+    
+    <li class="">
+        
+        
+        
+
+        
+            <div class="itemName"><code><a href="#cron" class="internal-link" title="girl.App.cron">cron</a></code>
+            </div>
+        
+
+    </li><li class="">
+        
+        
+        
+
+        
+            <div class="itemName"><code><a href="#file" class="internal-link" title="girl.App.file">file</a></code>
+            </div>
+        
+
+    </li><li class="">
+        
+        
+        
+
+        
+            <div class="itemName"><code><a href="#hook" class="internal-link" title="girl.App.hook">hook</a></code>
+            </div>
+        
+
+    </li><li class="">
+        
+        
+        
+
+        
+            <div class="itemName"><code><a href="#settings" class="internal-link" title="girl.App.settings">settings</a></code>
+            </div>
+        
+
+    </li><li class="">
+        
+        
+        
+
+        
+            <div class="itemName"><code><a href="#store" class="internal-link" title="girl.App.store">store</a></code>
+            </div>
+        
+
+    </li><li class="">
+        
+        
+        
+
+        
+            <div class="itemName"><code><a href="#web" class="internal-link" title="girl.App.web">web</a></code>
+            </div>
+        
+
+    </li><li class="private">
+        
+        
+        
+
+        
+            <div class="itemName"><code><a href="#_readies" class="internal-link" title="girl.App._readies">_readies</a></code>
+            </div>
+        
+
+    </li>
+</ul> 
+
+        
+         
+        
+      </div>
+  </div><div>
+
+      <div class="thingTitle">
+        <span>Package</span>
+        <code><a href="index.html" class="internal-link" title="The parent of this class">girl</a></code> 
+      </div>
+      
+      <div>
+        
+
+        <div class="childrenKindTitle">Modules</div>
+        <ul>
+    
+    <li class="">
+        
+        
+        
+
+        
+            <div class="itemName"><code><a href="girl.app.html" class="internal-link" title="girl.app">app</a></code>
+            </div>
+        
+
+    </li><li class="">
+        
+        
+        
+
+        
+            <div class="itemName"><code><a href="girl.events.html" class="internal-link" title="girl.events">events</a></code>
+            </div>
+        
+
+    </li><li class="">
+        
+        
+        
+
+        
+            <div class="itemName"><code><a href="girl.extra.html" class="internal-link" title="girl.extra">extra</a></code>
+            </div>
+        
+
+    </li><li class="">
+        
+        
+        
+
+        
+            <div class="itemName"><code><a href="girl.store.html" class="internal-link" title="girl.store">store</a></code>
+            </div>
+        
+
+    </li><li class="">
+        
+        
+        
+
+        
+            <div class="itemName"><code><a href="girl.world.html" class="internal-link" title="girl.world">world</a></code>
+            </div>
+        
+
+    </li>
+</ul> 
+
+        <div class="childrenKindTitle">Classes</div>
+        <ul>
+    
+    <li class=" thisobject">
+        
+        
+        
+
+        
+            <div class="itemName"><code><a href="girl.App.html" class="internal-link" title="girl.App"><wbr></wbr>App</a></code>
+            </div>
+        
+
+    </li><li class="">
+        
+        
+        
+
+        
+            <div class="itemName"><code><a href="girl.World.html" class="internal-link" title="girl.World"><wbr></wbr>World</a></code>
+            </div>
+        
+
+    </li>
+</ul>
+
+        
+         
+
+        
+         
+
+        
+         
+
+        
+         
+        
+      </div>
+  </div>
+
+</nav>
+        </div>
+        <div id="collapse-sidebar">
+          <a class="btn btn-link" onclick="toggleSideBarCollapse()" title="Toggle Sidebar Collapse">
+          </a>
+        </div> 
+        <script src="sidebartoggle.js" type="text/javascript"></script>
+       
+      </div>
+
+      <main class="">
+        
+
+        
+
+        <div class="page-header">
+          <h1 class="class"><code><code><a href="index.html" class="internal-link">girl</a></code><wbr></wbr>.<code><a href="girl.App.html" class="internal-link" title="girl.App">App</a></code></code></h1>
+          <div id="show-private">
+            <button class="btn btn-link" onclick="togglePrivate()">Toggle Private API</button>
+          </div>
+        </div>
+
+        <div class="categoryHeader">
+          class documentation
+        </div>
+
+        <div class="extrasDocstring">
+          <p class="class-signature"><code><span class="py-keyword">class</span> <span class="py-defname">App</span>:</code></p><p>Constructor: <code><a href="#__init__" class="internal-link" title="girl.App.__init__">App(store, app_settings)</a></code></p><p><a href="classIndex.html#girl.App">View In Hierarchy</a></p>
+        </div>
+
+        <div class="moduleDocstring">
+          <div><p>The central orchestration class.</p>
+<p>This class centralizes the settings, data store and event engines.
+Event handlers are to be registered through one of these:</p>
+<ul class="rst-simple">
+<li><code><a href="#cron" class="internal-link" title="girl.App.cron">cron</a></code> (<code><a href="girl.events.EventsCron.html" class="internal-link" title="girl.events.EventsCron">EventsCron</a></code>)</li>
+<li><code><a href="#file" class="internal-link" title="girl.App.file">file</a></code> (<code><a href="girl.events.EventsFile.html" class="internal-link" title="girl.events.EventsFile">EventsFile</a></code>)</li>
+<li><code><a href="#web" class="internal-link" title="girl.App.web">web</a></code> (<code><a href="girl.events.EventsWeb.html" class="internal-link" title="girl.events.EventsWeb">EventsWeb</a></code>)</li>
+</ul>
+<p>The life-cycle of an app is implemented by <code><a href="#__call__" class="internal-link" title="girl.App.__call__">__call__</a></code> as follow:</p>
+<ol class="rst-arabic rst-simple">
+<li>the store is started;</li>
+<li>the various event engines are started;</li>
+<li>@ <code><a href="#ready" class="internal-link" title="girl.App.ready">ready</a></code> handlers are ran;</li>
+<li>runtime (events are served to handlers and run data stored);</li>
+<li>on interruption/termination, all stops in reverse order.</li>
+</ol>
+<p>(Hooks have been omitted.)</p>
+</div>
+        </div>
+
+        <div id="split-tables">
+          <table class="children sortable" id="id43">
+  
+  
+  <tr class="method">
+    
+    <td>Async Method</td>
+    <td><code><a href="#__call__" class="internal-link" title="girl.App.__call__">__call__</a></code></td>
+    <td>Contextualized async main loop. See <code><a href="girl.App.html#run" class="internal-link" title="girl.App.run">run</a></code>.</td>
+  </tr><tr class="method">
+    
+    <td>Method</td>
+    <td><code><a href="#__init__" class="internal-link" title="girl.App.__init__">__init__</a></code></td>
+    <td><span class="rst-undocumented">Undocumented</span></td>
+  </tr><tr class="method">
+    
+    <td>Method</td>
+    <td><code><a href="#ready" class="internal-link" title="girl.App.ready">ready</a></code></td>
+    <td>Special event (decorator) for when the app is getting ready.</td>
+  </tr><tr class="method">
+    
+    <td>Method</td>
+    <td><code><a href="#run" class="internal-link" title="girl.App.run">run</a></code></td>
+    <td>Sync wrapper to <code><a href="girl.App.html#__call__" class="internal-link" title="girl.App.__call__">__call__</a></code>.</td>
+  </tr><tr class="method">
+    
+    <td>Method</td>
+    <td><code><a href="#summary" class="internal-link" title="girl.App.summary">summary</a></code></td>
+    <td>Free-form summary of events with registered handlers.</td>
+  </tr><tr class="instancevariable">
+    
+    <td>Instance Variable</td>
+    <td><code><a href="#cron" class="internal-link" title="girl.App.cron">cron</a></code></td>
+    <td>The <code><a href="girl.events.EventsCron.html" class="internal-link" title="girl.events.EventsCron">EventsCron</a></code> event engine.</td>
+  </tr><tr class="instancevariable">
+    
+    <td>Instance Variable</td>
+    <td><code><a href="#file" class="internal-link" title="girl.App.file">file</a></code></td>
+    <td>The <code><a href="girl.events.EventsFile.html" class="internal-link" title="girl.events.EventsFile">EventsFile</a></code> event engine.</td>
+  </tr><tr class="instancevariable">
+    
+    <td>Instance Variable</td>
+    <td><code><a href="#hook" class="internal-link" title="girl.App.hook">hook</a></code></td>
+    <td><span class="rst-undocumented">Undocumented</span></td>
+  </tr><tr class="instancevariable">
+    
+    <td>Instance Variable</td>
+    <td><code><a href="#settings" class="internal-link" title="girl.App.settings">settings</a></code></td>
+    <td><span class="rst-undocumented">Undocumented</span></td>
+  </tr><tr class="instancevariable">
+    
+    <td>Instance Variable</td>
+    <td><code><a href="#store" class="internal-link" title="girl.App.store">store</a></code></td>
+    <td>Backing store for past runs' data.</td>
+  </tr><tr class="instancevariable">
+    
+    <td>Instance Variable</td>
+    <td><code><a href="#web" class="internal-link" title="girl.App.web">web</a></code></td>
+    <td>The <code><a href="girl.events.EventsWeb.html" class="internal-link" title="girl.events.EventsWeb">EventsWeb</a></code> event engine.</td>
+  </tr><tr class="method private">
+    
+    <td>Async Method</td>
+    <td><code><a href="#_status" class="internal-link" title="girl.App._status">_status</a></code></td>
+    <td>Free-form summary of the runtime.</td>
+  </tr><tr class="instancevariable private">
+    
+    <td>Instance Variable</td>
+    <td><code><a href="#_readies" class="internal-link" title="girl.App._readies">_readies</a></code></td>
+    <td><span class="rst-undocumented">Undocumented</span></td>
+  </tr>
+</table>
+          
+
+            
+        </div>
+
+        <div id="child-list">
+          <div class="basemethod">
+  
+  
+  <a name="girl.App.__call__">
+    
+  </a>
+  <a name="__call__">
+    
+  </a>
+  <div class="functionHeader">
+    
+    
+    <span class="py-keyword">async&#160;def</span>&#160;<span class="py-defname">__call__</span><span class="function-signature">(<span class="rst-sig-param"><span class="rst-undocumented">self</span></span>):</span>
+    
+    <a class="headerLink" href="#__call__" title="girl.App.__call__">
+      
+      
+      ¶
+    </a>
+  </div>
+  <div class="docstring functionBody">
+    
+    <div><p>Contextualized async main loop. See <code><a href="#run" class="internal-link" title="girl.App.run">run</a></code>.</p>
+<p>This manages the top-level life cycle. See <code><a href="girl.App.html" class="internal-link" title="girl.App">App</a></code>.</p>
+</div>
+  </div>
+</div><div class="basemethod">
+  
+  
+  <a name="girl.App.__init__">
+    
+  </a>
+  <a name="__init__">
+    
+  </a>
+  <div class="functionHeader">
+    
+    
+    <span class="py-keyword">def</span>&#160;<span class="py-defname">__init__</span><span class="function-signature">(<span class="rst-sig-param"><span class="rst-undocumented">self</span>, </span><span class="rst-sig-param">store: <code>Store</code>, </span><span class="rst-sig-param">app_settings: <code>_AppSettings | <a href="https://docs.python.org/3/builtins/constants.html#None" class="intersphinx-link">None</a></code> = <a href="https://docs.python.org/3/builtins/constants.html#None" class="intersphinx-link">None</a></span>):</span>
+    
+    <a class="headerLink" href="#__init__" title="girl.App.__init__">
+      
+      
+      ¶
+    </a>
+  </div>
+  <div class="docstring functionBody">
+    
+    <div><p class="undocumented">Undocumented</p></div>
+  </div>
+</div><div class="basemethod">
+  
+  
+  <a name="girl.App.ready">
+    
+  </a>
+  <a name="ready">
+    
+  </a>
+  <div class="functionHeader">
+    
+    
+    <span class="py-keyword">def</span>&#160;<span class="py-defname">ready</span><span class="function-signature">(<span class="rst-sig-param"><span class="rst-undocumented">self</span>, </span><span class="rst-sig-param">cb: <code>Callable[<wbr></wbr>[], <wbr></wbr>Awaitable[<wbr></wbr><a href="https://docs.python.org/3/builtins/constants.html#None" class="intersphinx-link">None</a>]]</code></span>):</span>
+    
+    <a class="headerLink" href="#ready" title="girl.App.ready">
+      
+      
+      ¶
+    </a>
+  </div>
+  <div class="docstring functionBody">
+    
+    <div><p>Special event (decorator) for when the app is getting ready.</p>
+<p>These are invoked right after starting the event engines,
+before processing anything else. In particular, an exception
+at this point aborts everything.</p>
+</div>
+  </div>
+</div><div class="basemethod">
+  
+  
+  <a name="girl.App.run">
+    
+  </a>
+  <a name="run">
+    
+  </a>
+  <div class="functionHeader">
+    
+    
+    <span class="py-keyword">def</span>&#160;<span class="py-defname">run</span><span class="function-signature">(<span class="rst-sig-param"><span class="rst-undocumented">self</span>, </span><span class="rst-sig-symbol">*, </span><span class="rst-sig-param">debug: <code><a href="https://docs.python.org/3/builtins/functions.html#bool" class="intersphinx-link">bool</a> | <a href="https://docs.python.org/3/builtins/constants.html#None" class="intersphinx-link">None</a></code> = <a href="https://docs.python.org/3/builtins/constants.html#None" class="intersphinx-link">None</a></span>):</span>
+    
+    <a class="headerLink" href="#run" title="girl.App.run">
+      
+      
+      ¶
+    </a>
+  </div>
+  <div class="docstring functionBody">
+    
+    <div><p>Sync wrapper to <code><a href="#__call__" class="internal-link" title="girl.App.__call__">__call__</a></code>.</p></div>
+  </div>
+</div><div class="basemethod">
+  
+  
+  <a name="girl.App.summary">
+    
+  </a>
+  <a name="summary">
+    
+  </a>
+  <div class="functionHeader">
+    
+    
+    <span class="py-keyword">def</span>&#160;<span class="py-defname">summary</span><span class="function-signature">(<span class="rst-sig-param"><span class="rst-undocumented">self</span></span>) -&gt; <code><a href="https://docs.python.org/3/builtins/stdtypes.html#str" class="intersphinx-link">str</a></code>:</span>
+    
+    <a class="headerLink" href="#summary" title="girl.App.summary">
+      
+      
+      ¶
+    </a>
+  </div>
+  <div class="docstring functionBody">
+    
+    <div><p>Free-form summary of events with registered handlers.</p></div>
+  </div>
+</div><div class="baseinstancevariable">
+  
+  
+  <a name="girl.App.cron">
+    
+  </a>
+  <a name="cron">
+    
+  </a>
+  <div class="functionHeader">
+    
+    <span class="py-defname">cron</span> =
+    
+    <a class="headerLink" href="#cron" title="girl.App.cron">
+      
+      
+      ¶
+    </a>
+  </div>
+  <div class="functionBody">
+    
+    <div><p>The <code><a href="girl.events.EventsCron.html" class="internal-link" title="girl.events.EventsCron">EventsCron</a></code> event engine.</p></div>
+    
+  </div>
+</div><div class="baseinstancevariable">
+  
+  
+  <a name="girl.App.file">
+    
+  </a>
+  <a name="file">
+    
+  </a>
+  <div class="functionHeader">
+    
+    <span class="py-defname">file</span> =
+    
+    <a class="headerLink" href="#file" title="girl.App.file">
+      
+      
+      ¶
+    </a>
+  </div>
+  <div class="functionBody">
+    
+    <div><p>The <code><a href="girl.events.EventsFile.html" class="internal-link" title="girl.events.EventsFile">EventsFile</a></code> event engine.</p></div>
+    
+  </div>
+</div><div class="baseinstancevariable">
+  
+  
+  <a name="girl.App.hook">
+    
+  </a>
+  <a name="hook">
+    
+  </a>
+  <div class="functionHeader">
+    
+    <span class="py-defname">hook</span> =
+    
+    <a class="headerLink" href="#hook" title="girl.App.hook">
+      
+      
+      ¶
+    </a>
+  </div>
+  <div class="functionBody">
+    
+    <div><p class="undocumented">Undocumented</p></div>
+    
+  </div>
+</div><div class="baseinstancevariable">
+  
+  
+  <a name="girl.App.settings">
+    
+  </a>
+  <a name="settings">
+    
+  </a>
+  <div class="functionHeader">
+    
+    <span class="py-defname">settings</span> =
+    
+    <a class="headerLink" href="#settings" title="girl.App.settings">
+      
+      
+      ¶
+    </a>
+  </div>
+  <div class="functionBody">
+    
+    <div><p class="undocumented">Undocumented</p></div>
+    
+  </div>
+</div><div class="baseinstancevariable">
+  
+  
+  <a name="girl.App.store">
+    
+  </a>
+  <a name="store">
+    
+  </a>
+  <div class="functionHeader">
+    
+    <span class="py-defname">store</span> =
+    
+    <a class="headerLink" href="#store" title="girl.App.store">
+      
+      
+      ¶
+    </a>
+  </div>
+  <div class="functionBody">
+    
+    <div><p>Backing store for past runs' data.</p></div>
+    
+  </div>
+</div><div class="baseinstancevariable">
+  
+  
+  <a name="girl.App.web">
+    
+  </a>
+  <a name="web">
+    
+  </a>
+  <div class="functionHeader">
+    
+    <span class="py-defname">web</span> =
+    
+    <a class="headerLink" href="#web" title="girl.App.web">
+      
+      
+      ¶
+    </a>
+  </div>
+  <div class="functionBody">
+    
+    <div><p>The <code><a href="girl.events.EventsWeb.html" class="internal-link" title="girl.events.EventsWeb">EventsWeb</a></code> event engine.</p></div>
+    
+  </div>
+</div><div class="basemethod private">
+  
+  
+  <a name="girl.App._status">
+    
+  </a>
+  <a name="_status">
+    
+  </a>
+  <div class="functionHeader">
+    
+    
+    <span class="py-keyword">async&#160;def</span>&#160;<span class="py-defname">_status</span><span class="function-signature">(<span class="rst-sig-param"><span class="rst-undocumented">self</span></span>):</span>
+    
+    <a class="headerLink" href="#_status" title="girl.App._status">
+      
+      
+      ¶
+    </a>
+  </div>
+  <div class="docstring functionBody">
+    
+    <div><p>Free-form summary of the runtime.</p>
+<p>This is of course not sufficient for monitoring.</p>
+</div>
+  </div>
+</div><div class="baseinstancevariable private">
+  
+  
+  <a name="girl.App._readies">
+    
+  </a>
+  <a name="_readies">
+    
+  </a>
+  <div class="functionHeader">
+    
+    <span class="py-defname">_readies</span> =
+    
+    <a class="headerLink" href="#_readies" title="girl.App._readies">
+      
+      
+      ¶
+    </a>
+  </div>
+  <div class="functionBody">
+    
+    <div><p class="undocumented">Undocumented</p></div>
+    
+  </div>
+</div>
+        </div>
+      
+      </main>
+    </div>
+
+    <footer class="navbar navbar-default">
+
+  
+  <div class="container-fluid">
+    <a href="index.html">API Documentation</a> for girl,
+  generated by <a href="https://github.com/twisted/pydoctor/">pydoctor</a>
+    25.10.1 at 2026-12-02 15:38:38.
+  </div>
+
+  <!-- Search related scripts needs to be loaded at the end of HTML 
+    parsing not to introduce overhead and display HTML data asap -->
+  <script src="ajax.js" type="text/javascript"></script>
+  <script src="searchlib.js" type="text/javascript"></script>
+  <script src="search.js" type="text/javascript"></script>
+
+</footer>
+  
+    <script src="pydoctor.js" type="text/javascript"></script>
+
+  </body>
+</html>

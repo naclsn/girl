@@ -1,0 +1,2009 @@
+SF:girl/__init__.py
+DA:1,1
+DA:2,1
+DA:3,1
+DA:4,1
+DA:5,1
+DA:6,1
+DA:8,1
+LF:7
+LH:7
+end_of_record
+SF:girl/app.py
+DA:1,1
+DA:2,1
+DA:3,1
+DA:4,1
+DA:5,1
+DA:6,1
+DA:7,1
+DA:8,1
+DA:9,1
+DA:11,1
+DA:12,1
+DA:13,1
+DA:14,1
+DA:16,1
+DA:17,1
+DA:18,1
+DA:19,1
+DA:21,1
+DA:23,1
+DA:26,1
+DA:31,1
+DA:32,0
+DA:33,0
+DA:35,1
+DA:41,0
+DA:42,0
+DA:44,1
+DA:51,0
+DA:53,1
+DA:58,0
+DA:59,0
+DA:60,0
+DA:63,1
+DA:73,1
+DA:74,0
+DA:75,0
+DA:78,0
+DA:79,0
+DA:82,0
+DA:83,0
+DA:86,1
+DA:110,1
+DA:114,1
+DA:116,1
+DA:118,1
+DA:120,1
+DA:123,1
+DA:144,1
+DA:145,0
+DA:146,0
+DA:147,0
+DA:148,0
+DA:149,0
+DA:150,0
+DA:151,0
+DA:152,0
+DA:153,0
+DA:154,0
+DA:155,0
+DA:157,1
+DA:159,0
+DA:161,1
+DA:168,0
+DA:169,0
+DA:171,1
+DA:175,0
+DA:176,0
+DA:177,0
+DA:178,0
+DA:179,0
+DA:180,0
+DA:182,0
+DA:183,0
+DA:184,0
+DA:186,0
+DA:187,0
+DA:188,0
+DA:189,0
+DA:190,0
+DA:191,0
+DA:193,1
+DA:198,0
+DA:199,0
+DA:201,0
+DA:202,0
+DA:203,0
+DA:204,0
+DA:205,0
+DA:206,0
+DA:207,0
+DA:208,0
+DA:209,0
+DA:210,0
+DA:212,0
+DA:213,0
+DA:216,0
+DA:217,0
+DA:219,1
+DA:221,0
+DA:222,0
+DA:223,0
+DA:224,0
+LF:102
+LH:39
+FN:31,33,_Hook.__init__
+FNDA:0,_Hook.__init__
+FN:35,42,_Hook.__call__
+FNDA:0,_Hook.__call__
+FN:44,51,_Hook.remove
+FNDA:0,_Hook.remove
+FN:53,60,_Hook.trigger
+FNDA:0,_Hook.trigger
+FN:73,83,_AppHooks.__init__
+FNDA:0,_AppHooks.__init__
+FN:144,155,App.__init__
+FNDA:0,App.__init__
+FN:157,159,App.summary
+FNDA:0,App.summary
+FN:161,169,App.ready
+FNDA:0,App.ready
+FN:171,191,App._status
+FNDA:0,App._status
+FN:193,217,App.__call__
+FNDA:0,App.__call__
+FN:219,224,App.run
+FNDA:0,App.run
+FNF:11
+FNH:0
+BRDA:59,0,jump to line 60,-
+BRDA:59,0,return from function 'trigger',-
+BRDA:183,0,jump to line 184,-
+BRDA:183,0,jump to line 186,-
+BRDA:209,0,jump to line 205,-
+BRDA:209,0,jump to line 210,-
+BRF:6
+BRH:0
+end_of_record
+SF:girl/events/__init__.py
+DA:1,1
+DA:2,1
+DA:3,1
+DA:4,1
+DA:6,1
+LF:5
+LH:5
+end_of_record
+SF:girl/events/base.py
+DA:1,1
+DA:2,1
+DA:3,1
+DA:4,1
+DA:5,1
+DA:6,1
+DA:7,1
+DA:9,1
+DA:11,1
+DA:14,1
+DA:18,0
+DA:19,0
+DA:23,1
+DA:30,1
+DA:32,1
+DA:38,0
+DA:39,0
+DA:40,0
+DA:41,0
+DA:43,1
+DA:59,0
+DA:62,1
+DA:74,1
+DA:75,1
+DA:78,1
+DA:79,1
+DA:86,1
+DA:87,1
+DA:90,1
+DA:91,1
+DA:97,1
+DA:98,1
+DA:104,1
+DA:105,1
+LF:34
+LH:27
+FN:14,20,_reload_guard
+FNDA:0,_reload_guard
+FN:32,41,Handler.__init__
+FNDA:0,Handler.__init__
+FN:43,59,Handler.fake
+FNDA:0,Handler.fake
+FN:75,76,Base.summary
+FNDA:0,Base.summary
+FN:79,84,Base.event
+FNDA:0,Base.event
+FN:87,88,Base.handlers
+FNDA:0,Base.handlers
+FN:91,95,Base.handler
+FNDA:0,Base.handler
+FN:98,102,Base.__aenter__
+FNDA:0,Base.__aenter__
+FN:105,114,Base.__aexit__
+FNDA:0,Base.__aexit__
+FNF:9
+FNH:0
+BRDA:18,0,jump to line 19,-
+BRDA:18,0,return from function '_reload_guard',-
+BRF:2
+BRH:0
+end_of_record
+SF:girl/events/cron.py
+DA:1,1
+DA:2,1
+DA:3,1
+DA:4,1
+DA:5,1
+DA:6,1
+DA:7,1
+DA:8,1
+DA:10,1
+DA:11,1
+DA:12,1
+DA:13,1
+DA:15,1
+DA:16,1
+DA:18,1
+DA:20,1
+DA:34,1
+DA:45,1
+DA:46,1
+DA:48,1
+DA:49,1
+DA:50,1
+DA:51,1
+DA:52,1
+DA:53,1
+DA:54,1
+DA:55,1
+DA:56,1
+DA:57,1
+DA:58,1
+DA:59,1
+DA:60,1
+DA:62,1
+DA:71,1
+DA:72,1
+DA:74,1
+DA:75,1
+DA:77,1
+DA:78,1
+DA:79,1
+DA:80,1
+DA:81,1
+DA:82,1
+DA:84,1
+DA:85,1
+DA:86,1
+DA:87,1
+DA:88,1
+DA:89,1
+DA:90,1
+DA:91,1
+DA:92,1
+DA:93,1
+DA:95,1
+DA:96,1
+DA:97,1
+DA:98,1
+DA:99,1
+DA:100,1
+DA:101,1
+DA:102,1
+DA:103,1
+DA:104,1
+DA:106,1
+DA:107,1
+DA:109,1
+DA:110,1
+DA:111,1
+DA:112,1
+DA:113,1
+DA:114,1
+DA:115,1
+DA:116,1
+DA:117,1
+DA:118,1
+DA:119,1
+DA:120,1
+DA:121,1
+DA:122,1
+DA:124,1
+DA:125,1
+DA:126,1
+DA:127,1
+DA:128,1
+DA:129,1
+DA:134,1
+DA:135,1
+DA:136,1
+DA:137,1
+DA:138,1
+DA:139,1
+DA:141,1
+DA:142,1
+DA:143,1
+DA:144,1
+DA:145,1
+DA:147,1
+DA:148,1
+DA:150,1
+DA:151,1
+DA:153,1
+DA:155,1
+DA:156,1
+DA:158,1
+DA:159,1
+DA:160,1
+DA:161,1
+DA:162,1
+DA:163,1
+DA:165,1
+DA:166,1
+DA:167,1
+DA:168,1
+DA:169,1
+DA:170,1
+DA:171,1
+DA:172,1
+DA:180,1
+DA:183,1
+DA:184,0
+DA:185,0
+DA:187,0
+DA:189,1
+DA:190,0
+DA:191,0
+DA:192,0
+DA:193,0
+DA:195,1
+DA:212,0
+DA:214,0
+DA:216,0
+DA:217,0
+DA:218,0
+DA:220,0
+DA:221,0
+DA:222,0
+DA:224,0
+DA:226,1
+DA:227,0
+DA:229,1
+DA:230,0
+DA:232,1
+DA:233,1
+DA:234,0
+DA:235,0
+DA:237,1
+DA:238,0
+DA:239,0
+DA:240,0
+DA:242,1
+DA:243,0
+DA:244,0
+DA:245,0
+DA:246,0
+DA:247,0
+DA:249,1
+DA:256,0
+DA:257,0
+DA:258,0
+DA:260,0
+DA:261,0
+DA:262,0
+DA:263,0
+DA:265,0
+DA:266,0
+DA:267,0
+DA:268,0
+DA:272,0
+DA:275,0
+DA:277,0
+DA:279,0
+DA:280,0
+DA:282,0
+DA:283,0
+DA:284,0
+DA:287,0
+DA:288,0
+DA:290,0
+DA:291,0
+DA:292,0
+DA:293,0
+DA:294,0
+DA:296,0
+DA:297,0
+DA:298,0
+DA:300,0
+DA:301,0
+DA:304,0
+DA:306,1
+DA:307,0
+DA:309,1
+DA:310,0
+DA:311,0
+LF:193
+LH:130
+FN:49,60,_Schedule._valid
+FNDA:1,_Schedule._valid
+FN:62,107,_Schedule.__init__
+FNDA:1,_Schedule.__init__
+FN:110,122,_Schedule._present
+FNDA:1,_Schedule._present
+FN:124,139,_Schedule.__str__
+FNDA:1,_Schedule.__str__
+FN:141,172,_Schedule.next_from
+FNDA:1,_Schedule.next_from
+FN:174,177,_Schedule.__next__
+FNDA:0,_Schedule.__next__
+FN:183,187,EventsCron.__init__
+FNDA:0,EventsCron.__init__
+FN:189,193,EventsCron.summary
+FNDA:0,EventsCron.summary
+FN:195,224,EventsCron.event
+FNDA:0,EventsCron.event
+FN:216,222,EventsCron.event.adder
+FNDA:0,EventsCron.event.adder
+FN:226,227,EventsCron.handlers
+FNDA:0,EventsCron.handlers
+FN:229,230,EventsCron.handler
+FNDA:0,EventsCron.handler
+FN:233,235,EventsCron._fake
+FNDA:0,EventsCron._fake
+FN:237,240,EventsCron._task_make
+FNDA:0,EventsCron._task_make
+FN:242,247,EventsCron._task_done
+FNDA:0,EventsCron._task_done
+FN:249,304,EventsCron._loop
+FNDA:0,EventsCron._loop
+FN:306,307,EventsCron.__aenter__
+FNDA:0,EventsCron.__aenter__
+FN:309,311,EventsCron.__aexit__
+FNDA:0,EventsCron.__aexit__
+FNF:18
+FNH:5
+BRDA:51,0,jump to line 52,1
+BRDA:51,0,jump to line 53,1
+BRDA:53,0,jump to line 54,1
+BRDA:53,0,jump to line 55,1
+BRDA:56,0,jump to line 57,1
+BRDA:56,0,jump to line 58,1
+BRDA:58,0,jump to line 59,1
+BRDA:58,0,jump to line 60,1
+BRDA:71,0,jump to line 72,1
+BRDA:71,0,jump to line 74,1
+BRDA:79,0,jump to line 80,1
+BRDA:79,0,jump to line 81,1
+BRDA:81,0,jump to line 82,1
+BRDA:81,0,jump to line 84,1
+BRDA:85,0,jump to line 86,1
+BRDA:85,0,jump to line 93,1
+BRDA:86,0,jump to line 87,1
+BRDA:86,0,jump to line 88,1
+BRDA:90,0,jump to line 91,1
+BRDA:90,0,jump to line 92,1
+BRDA:97,0,jump to line 98,1
+BRDA:97,0,jump to line 104,1
+BRDA:98,0,jump to line 99,1
+BRDA:98,0,jump to line 103,1
+BRDA:101,0,jump to line 102,1
+BRDA:101,0,jump to line 103,1
+BRDA:111,0,jump to line 112,1
+BRDA:111,0,jump to line 113,1
+BRDA:115,0,jump to line 116,1
+BRDA:115,0,jump to line 122,1
+BRDA:118,0,jump to line 115,1
+BRDA:118,0,jump to line 119,1
+BRDA:119,0,jump to line 120,1
+BRDA:119,0,jump to line 121,1
+BRDA:135,0,jump to line 136,1
+BRDA:135,0,jump to line 137,1
+BRDA:137,0,jump to line 138,1
+BRDA:137,0,jump to line 139,1
+BRDA:142,0,jump to line 143,1
+BRDA:142,0,jump to line 144,1
+BRDA:144,0,jump to line 145,1
+BRDA:144,0,jump to line 147,1
+BRDA:147,0,jump to line 148,1
+BRDA:147,0,return from function 'next_from',1
+BRDA:148,0,jump to line 147,1
+BRDA:148,0,jump to line 150,1
+BRDA:150,0,jump to line 151,1
+BRDA:150,0,jump to line 153,1
+BRDA:153,0,jump to line 148,1
+BRDA:153,0,jump to line 155,1
+BRDA:155,0,jump to line 156,1
+BRDA:155,0,jump to line 158,1
+BRDA:160,0,jump to line 161,1
+BRDA:160,0,jump to line 165,1
+BRDA:165,0,jump to line 153,1
+BRDA:165,0,jump to line 166,1
+BRDA:166,0,jump to line 165,1
+BRDA:166,0,jump to line 167,1
+BRDA:168,0,jump to line 169,1
+BRDA:168,0,jump to line 170,1
+BRDA:170,0,jump to line 171,1
+BRDA:170,0,jump to line 172,1
+BRDA:191,0,jump to line 192,-
+BRDA:191,0,jump to line 193,-
+BRDA:217,0,jump to line 218,-
+BRDA:217,0,jump to line 220,-
+BRDA:244,0,jump to line 245,-
+BRDA:244,0,jump to line 246,-
+BRDA:246,0,jump to line 247,-
+BRDA:246,0,return from function '_task_done',-
+BRDA:256,0,jump to line 257,-
+BRDA:256,0,jump to line 258,-
+BRDA:262,0,jump to line 263,-
+BRDA:262,0,jump to line 265,-
+BRDA:265,0,jump to line 266,-
+BRDA:265,0,jump to line 304,-
+BRDA:272,0,jump to line 275,-
+BRDA:272,0,jump to line 287,-
+BRDA:277,0,jump to line 279,-
+BRDA:277,0,jump to line 282,-
+BRDA:283,0,jump to line 272,-
+BRDA:283,0,jump to line 284,-
+BRDA:287,0,jump to line 288,-
+BRDA:287,0,jump to line 290,-
+BRDA:292,0,jump to line 293,-
+BRDA:292,0,jump to line 294,-
+BRF:86
+BRH:62
+end_of_record
+SF:girl/events/file.py
+DA:1,1
+DA:2,1
+DA:3,1
+DA:4,1
+DA:5,1
+DA:6,1
+DA:7,1
+DA:8,1
+DA:9,1
+DA:10,1
+DA:12,1
+DA:13,1
+DA:14,1
+DA:16,1
+DA:17,1
+DA:18,1
+DA:19,1
+DA:21,1
+DA:25,1
+DA:52,1
+DA:55,1
+DA:57,1
+DA:58,0
+DA:59,0
+DA:61,0
+DA:62,0
+DA:63,0
+DA:64,0
+DA:66,1
+DA:67,0
+DA:68,0
+DA:69,0
+DA:71,0
+DA:73,1
+DA:74,0
+DA:76,1
+DA:77,0
+DA:79,1
+DA:81,0
+DA:83,1
+DA:85,0
+DA:93,1
+DA:94,1
+DA:96,1
+DA:97,1
+DA:100,1
+DA:103,1
+DA:104,0
+DA:105,0
+DA:107,0
+DA:108,0
+DA:110,1
+DA:111,0
+DA:112,0
+DA:113,0
+DA:114,0
+DA:115,0
+DA:116,0
+DA:117,0
+DA:119,1
+DA:129,0
+DA:130,0
+DA:131,0
+DA:132,0
+DA:134,0
+DA:136,0
+DA:137,0
+DA:138,0
+DA:140,0
+DA:141,0
+DA:143,0
+DA:144,0
+DA:145,0
+DA:146,0
+DA:147,0
+DA:149,0
+DA:151,1
+DA:152,0
+DA:154,1
+DA:155,0
+DA:157,1
+DA:158,1
+DA:159,0
+DA:160,0
+DA:161,0
+DA:162,0
+DA:163,0
+DA:165,1
+DA:166,0
+DA:167,0
+DA:168,0
+DA:169,0
+DA:170,0
+DA:172,1
+DA:173,0
+DA:174,0
+DA:175,0
+DA:176,0
+DA:177,0
+DA:179,1
+DA:184,0
+DA:185,0
+DA:187,0
+DA:189,0
+DA:190,0
+DA:191,0
+DA:192,0
+DA:193,0
+DA:194,0
+DA:195,0
+DA:197,0
+DA:198,0
+DA:199,0
+DA:201,0
+DA:202,0
+DA:203,0
+DA:204,0
+DA:206,0
+DA:211,0
+DA:212,0
+DA:213,0
+DA:215,0
+DA:216,0
+DA:217,0
+DA:219,0
+DA:220,0
+DA:223,0
+DA:224,0
+DA:226,1
+DA:227,0
+DA:229,1
+DA:230,0
+DA:231,0
+LF:133
+LH:44
+FN:57,64,Path.read_bytes
+FNDA:0,Path.read_bytes
+FN:66,71,Path.write_bytes
+FNDA:0,Path.write_bytes
+FN:73,74,Path.read_text
+FNDA:0,Path.read_text
+FN:76,77,Path.write_text
+FNDA:0,Path.write_text
+FN:79,81,Path.read_json
+FNDA:0,Path.read_json
+FN:83,85,Path.write_json
+FNDA:0,Path.write_json
+FN:103,108,EventsFile.__init__
+FNDA:0,EventsFile.__init__
+FN:110,117,EventsFile.summary
+FNDA:0,EventsFile.summary
+FN:119,149,EventsFile.event
+FNDA:0,EventsFile.event
+FN:136,147,EventsFile.event.adder
+FNDA:0,EventsFile.event.adder
+FN:151,152,EventsFile.handlers
+FNDA:0,EventsFile.handlers
+FN:154,155,EventsFile.handler
+FNDA:0,EventsFile.handler
+FN:158,163,EventsFile._fake
+FNDA:0,EventsFile._fake
+FN:165,170,EventsFile._task_make
+FNDA:0,EventsFile._task_make
+FN:172,177,EventsFile._task_done
+FNDA:0,EventsFile._task_done
+FN:179,224,EventsFile._loop
+FNDA:0,EventsFile._loop
+FN:226,227,EventsFile.__aenter__
+FNDA:0,EventsFile.__aenter__
+FN:229,231,EventsFile.__aexit__
+FNDA:0,EventsFile.__aexit__
+FNF:18
+FNH:0
+BRDA:58,0,jump to line 59,-
+BRDA:58,0,jump to line 61,-
+BRDA:62,0,jump to line 63,-
+BRDA:62,0,jump to line 64,-
+BRDA:67,0,jump to line 68,-
+BRDA:67,0,jump to line 71,-
+BRDA:113,0,jump to line 114,-
+BRDA:113,0,jump to line 117,-
+BRDA:115,0,jump to line 113,-
+BRDA:115,0,jump to line 116,-
+BRDA:130,0,jump to line 131,-
+BRDA:130,0,jump to line 132,-
+BRDA:137,0,jump to line 138,-
+BRDA:137,0,jump to line 140,-
+BRDA:140,0,jump to line 141,-
+BRDA:140,0,jump to line 143,-
+BRDA:159,0,jump to line 160,-
+BRDA:159,0,jump to line 161,-
+BRDA:174,0,jump to line 175,-
+BRDA:174,0,jump to line 176,-
+BRDA:176,0,jump to line 177,-
+BRDA:176,0,return from function '_task_done',-
+BRDA:184,0,jump to line 185,-
+BRDA:184,0,jump to line 187,-
+BRDA:191,0,jump to line 192,-
+BRDA:191,0,jump to line 195,-
+BRDA:193,0,jump to line 191,-
+BRDA:193,0,jump to line 194,-
+BRDA:197,0,jump to line 198,-
+BRDA:197,0,jump to line 223,-
+BRDA:198,0,jump to line 199,-
+BRDA:198,0,jump to line 201,-
+BRDA:202,0,jump to line 203,-
+BRDA:202,0,jump to line 206,-
+BRDA:212,0,jump to line 213,-
+BRDA:212,0,jump to line 215,-
+BRF:36
+BRH:0
+end_of_record
+SF:girl/events/web.py
+DA:1,1
+DA:2,1
+DA:3,1
+DA:4,1
+DA:5,1
+DA:6,1
+DA:7,1
+DA:8,1
+DA:9,1
+DA:10,1
+DA:11,1
+DA:12,1
+DA:14,1
+DA:15,1
+DA:17,1
+DA:18,1
+DA:19,1
+DA:20,1
+DA:22,1
+DA:24,1
+DA:38,1
+DA:50,1
+DA:52,1
+DA:62,0
+DA:63,0
+DA:64,0
+DA:65,0
+DA:66,0
+DA:67,0
+DA:68,0
+DA:70,1
+DA:71,1
+DA:72,0
+DA:74,1
+DA:75,1
+DA:76,0
+DA:78,1
+DA:79,1
+DA:80,0
+DA:82,1
+DA:83,0
+DA:85,1
+DA:87,1
+DA:114,0
+DA:120,0
+DA:122,0
+DA:123,0
+DA:125,0
+DA:126,0
+DA:127,0
+DA:128,0
+DA:130,0
+DA:138,1
+DA:139,1
+DA:149,0
+DA:150,0
+DA:152,0
+DA:153,0
+DA:154,0
+DA:155,0
+DA:156,0
+DA:157,0
+DA:158,0
+DA:160,0
+DA:161,0
+DA:163,1
+DA:164,1
+DA:170,0
+DA:171,0
+DA:172,0
+DA:173,0
+DA:174,0
+DA:175,0
+DA:176,0
+DA:178,0
+DA:179,0
+DA:181,1
+DA:182,1
+DA:188,0
+DA:192,1
+DA:196,1
+DA:198,1
+DA:201,1
+DA:204,1
+DA:205,0
+DA:206,0
+DA:208,0
+DA:210,1
+DA:211,0
+DA:212,0
+DA:213,0
+DA:214,0
+DA:215,0
+DA:216,0
+DA:217,0
+DA:218,0
+DA:220,1
+DA:240,0
+DA:241,0
+DA:242,0
+DA:244,0
+DA:246,0
+DA:248,0
+DA:249,0
+DA:250,0
+DA:252,0
+DA:254,0
+DA:256,0
+DA:257,0
+DA:258,0
+DA:259,0
+DA:260,0
+DA:261,0
+DA:262,0
+DA:263,0
+DA:264,0
+DA:265,0
+DA:268,0
+DA:270,0
+DA:271,0
+DA:273,0
+DA:275,0
+DA:276,0
+DA:277,0
+DA:278,0
+DA:279,0
+DA:280,0
+DA:283,0
+DA:285,0
+DA:286,0
+DA:287,0
+DA:288,0
+DA:290,0
+DA:292,1
+DA:293,0
+DA:295,1
+DA:296,0
+DA:298,1
+DA:299,1
+DA:300,0
+DA:301,0
+DA:302,0
+DA:304,0
+DA:306,0
+DA:307,0
+DA:308,0
+DA:309,0
+DA:310,0
+DA:312,0
+DA:313,0
+DA:315,0
+DA:317,1
+DA:318,1
+DA:319,0
+DA:320,0
+DA:321,0
+DA:322,0
+DA:323,0
+DA:324,0
+DA:325,0
+DA:327,1
+DA:328,0
+DA:332,0
+DA:333,0
+DA:335,0
+DA:336,0
+DA:337,0
+DA:339,0
+DA:340,0
+DA:342,0
+DA:343,0
+DA:344,0
+DA:345,0
+DA:346,0
+DA:348,0
+DA:350,0
+DA:352,1
+DA:353,0
+LF:178
+LH:53
+FN:52,68,Request.__init__
+FNDA:0,Request.__init__
+FN:71,72,Request.body
+FNDA:0,Request.body
+FN:75,76,Request.text
+FNDA:0,Request.text
+FN:79,80,Request.json
+FNDA:0,Request.json
+FN:82,83,Request.header
+FNDA:0,Request.header
+FN:87,136,Request.respond
+FNDA:0,Request.respond
+FN:139,161,Request._from_aiohttp
+FNDA:0,Request._from_aiohttp
+FN:164,179,Request._from_storage
+FNDA:0,Request._from_storage
+FN:182,189,Request._from_bytes
+FNDA:0,Request._from_bytes
+FN:204,208,EventsWeb.__init__
+FNDA:0,EventsWeb.__init__
+FN:210,218,EventsWeb.summary
+FNDA:0,EventsWeb.summary
+FN:220,290,EventsWeb.event
+FNDA:0,EventsWeb.event
+FN:248,288,EventsWeb.event.adder
+FNDA:0,EventsWeb.event.adder
+FN:256,271,EventsWeb.event.adder.wrapper
+FNDA:0,EventsWeb.event.adder.wrapper
+FN:292,293,EventsWeb.handlers
+FNDA:0,EventsWeb.handlers
+FN:295,296,EventsWeb.handler
+FNDA:0,EventsWeb.handler
+FN:299,315,EventsWeb._fake
+FNDA:0,EventsWeb._fake
+FN:318,325,EventsWeb._resume_in_background
+FNDA:0,EventsWeb._resume_in_background
+FN:327,350,EventsWeb.__aenter__
+FNDA:0,EventsWeb.__aenter__
+FN:328,348,EventsWeb.__aenter__._serv
+FNDA:0,EventsWeb.__aenter__._serv
+FN:352,353,EventsWeb.__aexit__
+FNDA:0,EventsWeb.__aexit__
+FNF:21
+FNH:0
+BRDA:114,0,jump to line 120,-
+BRDA:114,0,jump to line 122,-
+BRDA:122,0,jump to line 123,-
+BRDA:122,0,jump to line 125,-
+BRDA:125,0,jump to line 126,-
+BRDA:125,0,jump to line 127,-
+BRDA:127,0,jump to line 128,-
+BRDA:127,0,jump to line 130,-
+BRDA:212,0,jump to line 213,-
+BRDA:212,0,jump to line 218,-
+BRDA:214,0,jump to line 212,-
+BRDA:214,0,jump to line 215,-
+BRDA:240,0,jump to line 241,-
+BRDA:240,0,jump to line 244,-
+BRDA:249,0,jump to line 250,-
+BRDA:249,0,jump to line 252,-
+BRDA:254,0,jump to line 256,-
+BRDA:254,0,jump to line 273,-
+BRDA:273,0,jump to line 275,-
+BRDA:273,0,jump to line 283,-
+BRDA:300,0,jump to line 301,-
+BRDA:300,0,jump to line 304,-
+BRDA:306,0,jump to line 307,-
+BRDA:306,0,jump to line 312,-
+BRDA:312,0,jump to line 313,-
+BRDA:312,0,jump to line 315,-
+BRDA:335,0,jump to line 336,-
+BRDA:335,0,jump to line 339,-
+BRDA:343,0,jump to line 344,-
+BRDA:343,0,jump to line 348,-
+BRF:30
+BRH:0
+end_of_record
+SF:girl/extra/__init__.py
+DA:1,1
+DA:2,1
+DA:3,1
+DA:4,1
+DA:6,1
+LF:5
+LH:5
+end_of_record
+SF:girl/extra/procs.py
+DA:3,1
+DA:4,1
+DA:5,1
+DA:6,1
+DA:7,1
+DA:8,1
+DA:9,1
+DA:10,1
+DA:11,1
+DA:12,1
+DA:13,1
+DA:14,1
+DA:15,1
+DA:17,1
+DA:18,1
+DA:20,1
+DA:22,1
+DA:25,1
+DA:26,1
+DA:27,1
+DA:28,0
+DA:29,0
+DA:30,0
+DA:31,0
+DA:32,0
+DA:33,0
+DA:35,1
+DA:36,1
+DA:37,1
+DA:40,1
+DA:43,1
+DA:48,0
+DA:49,0
+DA:50,0
+DA:51,0
+DA:53,1
+DA:54,0
+DA:56,1
+DA:57,0
+DA:58,0
+DA:59,0
+DA:61,1
+DA:62,0
+DA:63,0
+DA:64,0
+DA:65,0
+DA:66,0
+DA:68,1
+DA:69,0
+DA:70,0
+DA:72,1
+DA:73,0
+DA:74,0
+DA:75,0
+DA:76,0
+DA:77,0
+DA:79,1
+DA:80,0
+DA:83,1
+DA:84,1
+DA:85,0
+DA:88,1
+DA:89,1
+DA:90,0
+DA:91,0
+DA:93,0
+DA:94,0
+DA:95,0
+DA:96,0
+DA:97,0
+DA:98,0
+DA:99,0
+DA:100,0
+DA:101,0
+DA:102,0
+DA:103,0
+DA:104,0
+DA:105,0
+DA:106,0
+DA:107,0
+DA:108,0
+DA:109,0
+DA:110,0
+DA:111,0
+DA:112,0
+DA:113,0
+DA:115,0
+DA:116,0
+DA:117,0
+DA:118,0
+DA:119,0
+DA:120,0
+DA:121,0
+DA:122,0
+DA:123,0
+DA:125,0
+DA:127,0
+DA:130,1
+DA:131,1
+DA:137,0
+DA:138,0
+DA:139,0
+DA:140,0
+DA:151,1
+DA:152,1
+DA:161,0
+DA:162,0
+DA:163,0
+DA:164,0
+DA:165,0
+DA:166,0
+DA:167,0
+DA:168,0
+DA:169,0
+DA:170,0
+DA:171,0
+DA:182,1
+DA:183,1
+DA:184,0
+DA:187,1
+DA:188,1
+DA:189,0
+DA:192,1
+DA:193,1
+DA:194,0
+DA:195,0
+DA:196,0
+DA:198,1
+DA:199,0
+DA:200,0
+DA:201,0
+DA:202,0
+DA:203,0
+DA:215,0
+DA:216,0
+DA:218,1
+DA:219,0
+DA:221,1
+DA:222,0
+DA:223,0
+DA:225,1
+DA:232,0
+DA:233,0
+DA:234,0
+DA:235,0
+DA:236,0
+DA:239,1
+DA:240,1
+DA:248,0
+DA:249,0
+DA:250,0
+DA:251,0
+DA:252,0
+DA:253,0
+DA:255,0
+DA:257,0
+DA:258,0
+DA:259,0
+DA:261,0
+DA:264,0
+DA:266,0
+DA:267,0
+DA:276,0
+DA:278,0
+LF:164
+LH:51
+FN:25,37,_proc
+FNDA:1,_proc
+FN:27,33,_proc.wfn
+FNDA:0,_proc.wfn
+FN:43,51,Interact.__init__
+FNDA:0,Interact.__init__
+FN:53,54,Interact.sync
+FNDA:0,Interact.sync
+FN:56,59,Interact.aflush
+FNDA:0,Interact.aflush
+FN:61,66,Interact.readline
+FNDA:0,Interact.readline
+FN:68,70,Interact.writeflush
+FNDA:0,Interact.writeflush
+FN:72,77,Interact.flush
+FNDA:0,Interact.flush
+FN:79,80,Interact.write
+FNDA:0,Interact.write
+FN:84,85,a
+FNDA:0,a
+FN:89,127,interact
+FNDA:0,interact
+FN:90,125,interact.inner
+FNDA:0,interact.inner
+FN:131,148,lshandlers
+FNDA:0,lshandlers
+FN:152,179,lsevents
+FNDA:0,lsevents
+FN:183,184,lsdata
+FNDA:0,lsdata
+FN:188,189,lstags
+FNDA:0,lstags
+FN:193,196,_RawPdb.__init__
+FNDA:0,_RawPdb.__init__
+FN:198,216,_RawPdb._breakpoint
+FNDA:0,_RawPdb._breakpoint
+FN:218,219,_RawPdb.storing
+FNDA:0,_RawPdb.storing
+FN:221,223,_RawPdb.loading
+FNDA:0,_RawPdb.loading
+FN:225,236,_RawPdb.performing
+FNDA:0,_RawPdb.performing
+FN:240,278,doevent
+FNDA:0,doevent
+FN:261,276,doevent.inner
+FNDA:0,doevent.inner
+FN:264,267,doevent.inner.innermore
+FNDA:0,doevent.inner.innermore
+FNF:24
+FNH:1
+BRDA:29,0,jump to line 30,-
+BRDA:29,0,jump to line 31,-
+BRDA:31,0,jump to line 32,-
+BRDA:31,0,jump to line 33,-
+BRDA:57,0,jump to line 58,-
+BRDA:57,0,jump to line 59,-
+BRDA:105,0,jump to line 106,-
+BRDA:105,0,jump to line 115,-
+BRDA:106,0,jump to line 107,-
+BRDA:106,0,jump to line 108,-
+BRDA:117,0,jump to line 95,-
+BRDA:117,0,jump to line 118,-
+BRDA:138,0,jump to line 139,-
+BRDA:138,0,jump to line 140,-
+BRDA:161,0,jump to line 162,-
+BRDA:161,0,jump to line 163,-
+BRDA:163,0,jump to line 164,-
+BRDA:163,0,jump to line 165,-
+BRDA:165,0,jump to line 166,-
+BRDA:165,0,jump to line 167,-
+BRDA:167,0,jump to line 168,-
+BRDA:167,0,jump to line 169,-
+BRDA:169,0,jump to line 170,-
+BRDA:169,0,jump to line 171,-
+BRDA:201,0,jump to line 202,-
+BRDA:201,0,jump to line 203,-
+BRDA:248,0,jump to line 249,-
+BRDA:248,0,jump to line 250,-
+BRDA:250,0,jump to line 251,-
+BRDA:250,0,jump to line 255,-
+BRDA:251,0,jump to line 250,-
+BRDA:251,0,jump to line 252,-
+BRDA:257,0,jump to line 258,-
+BRDA:257,0,jump to line 259,-
+BRF:34
+BRH:0
+end_of_record
+SF:girl/extra/shell.py
+DA:3,1
+DA:4,1
+DA:5,1
+DA:6,1
+DA:8,1
+DA:9,1
+DA:11,1
+DA:12,1
+DA:13,1
+DA:14,1
+DA:15,1
+DA:16,1
+DA:18,1
+DA:27,1
+DA:28,0
+DA:29,0
+DA:30,0
+DA:33,1
+DA:36,0
+DA:37,0
+DA:38,0
+DA:39,0
+DA:40,0
+DA:41,0
+DA:43,0
+DA:44,0
+DA:45,0
+DA:46,0
+DA:47,0
+DA:48,0
+DA:49,0
+DA:50,0
+DA:51,0
+DA:52,0
+DA:54,0
+DA:55,0
+DA:56,0
+DA:58,0
+DA:59,0
+DA:61,0
+DA:62,0
+DA:63,0
+DA:64,0
+DA:65,0
+DA:67,0
+DA:68,0
+DA:70,0
+DA:71,0
+DA:72,0
+DA:73,0
+DA:74,0
+DA:75,0
+DA:78,0
+DA:79,0
+DA:81,0
+DA:82,0
+DA:83,0
+DA:84,0
+DA:85,0
+DA:86,0
+DA:87,0
+DA:89,0
+DA:91,0
+DA:92,0
+DA:93,0
+DA:94,0
+DA:95,0
+DA:96,0
+DA:99,0
+DA:100,0
+DA:101,0
+DA:104,0
+DA:105,0
+LF:73
+LH:15
+FN:22,22,shell
+FNDA:0,shell
+FN:24,24,shell
+FNDA:0,shell
+FN:27,30,_rpc
+FNDA:0,_rpc
+FN:33,105,shell
+FNDA:0,shell
+FNF:4
+FNH:0
+BRDA:36,0,jump to line 37,-
+BRDA:36,0,jump to line 61,-
+BRDA:45,0,jump to line 46,-
+BRDA:45,0,jump to line 58,-
+BRDA:47,0,jump to line 48,-
+BRDA:47,0,jump to line 49,-
+BRDA:49,0,jump to line 50,-
+BRDA:49,0,jump to line 51,-
+BRDA:61,0,jump to line 62,-
+BRDA:61,0,return from function 'shell',-
+BRDA:63,0,jump to line 64,-
+BRDA:63,0,jump to line 81,-
+BRDA:72,0,jump to line 73,-
+BRDA:72,0,jump to line 78,-
+BRDA:81,0,jump to line 82,-
+BRDA:81,0,jump to line 104,-
+BRDA:93,0,jump to line 94,-
+BRDA:93,0,jump to line 99,-
+BRF:18
+BRH:0
+end_of_record
+SF:girl/extra/webui/__init__.py
+DA:3,1
+DA:4,1
+DA:5,1
+DA:6,1
+DA:8,1
+DA:10,1
+DA:11,1
+DA:12,1
+DA:13,1
+DA:15,1
+DA:17,1
+DA:20,1
+DA:21,0
+DA:22,0
+DA:23,0
+DA:24,0
+DA:25,0
+DA:30,0
+DA:31,0
+DA:32,0
+DA:33,0
+DA:34,0
+DA:36,0
+DA:37,0
+DA:40,1
+DA:43,1
+DA:62,0
+DA:63,0
+DA:64,0
+DA:65,0
+DA:66,0
+DA:67,0
+DA:68,0
+DA:70,0
+DA:71,0
+DA:72,0
+DA:73,0
+DA:74,0
+DA:75,0
+DA:76,0
+DA:78,1
+DA:79,1
+DA:80,0
+DA:90,1
+DA:91,0
+DA:92,0
+DA:93,0
+DA:94,0
+DA:95,0
+DA:96,0
+DA:97,0
+DA:99,1
+DA:100,0
+DA:101,0
+DA:103,1
+DA:104,0
+DA:105,0
+DA:106,0
+DA:108,1
+DA:109,0
+DA:110,0
+DA:111,0
+DA:112,0
+DA:113,0
+DA:114,0
+DA:115,0
+DA:116,0
+DA:117,0
+DA:118,0
+DA:119,0
+DA:120,0
+DA:121,0
+DA:122,0
+DA:123,0
+DA:133,1
+DA:134,0
+DA:135,0
+DA:136,0
+DA:137,0
+DA:138,0
+DA:142,0
+DA:143,0
+DA:144,0
+DA:146,0
+DA:147,0
+DA:148,0
+DA:168,1
+DA:169,0
+DA:170,0
+LF:89
+LH:22
+FN:20,37,notif
+FNDA:0,notif
+FN:43,76,Webui.__init__
+FNDA:0,Webui.__init__
+FN:79,88,Webui.sitelocal
+FNDA:0,Webui.sitelocal
+FN:90,97,Webui._serve
+FNDA:0,Webui._serve
+FN:99,101,Webui._sitelocal
+FNDA:0,Webui._sitelocal
+FN:103,106,Webui._api_handlers
+FNDA:0,Webui._api_handlers
+FN:108,131,Webui._api_events
+FNDA:0,Webui._api_events
+FN:133,166,Webui._api_data
+FNDA:0,Webui._api_data
+FN:168,170,Webui._api_tags
+FNDA:0,Webui._api_tags
+FNF:9
+FNH:0
+BRDA:94,0,jump to line 95,-
+BRDA:94,0,jump to line 97,-
+BRDA:135,0,jump to line 136,-
+BRDA:135,0,jump to line 146,-
+BRDA:137,0,jump to line 138,-
+BRDA:137,0,jump to line 142,-
+BRDA:143,0,jump to line 144,-
+BRDA:143,0,jump to line 146,-
+BRF:8
+BRH:0
+end_of_record
+SF:girl/store/__init__.py
+DA:1,1
+DA:2,1
+DA:3,1
+DA:5,1
+LF:4
+LH:4
+end_of_record
+SF:girl/store/base.py
+DA:1,1
+DA:2,1
+DA:3,1
+DA:4,1
+DA:5,1
+DA:6,1
+DA:7,1
+DA:9,1
+DA:11,1
+DA:13,1
+DA:14,1
+DA:17,1
+DA:18,1
+DA:26,1
+DA:27,1
+DA:33,1
+DA:53,1
+DA:54,1
+DA:65,1
+DA:66,1
+DA:73,1
+DA:74,1
+DA:96,1
+DA:97,1
+DA:104,1
+DA:105,1
+DA:108,1
+DA:109,1
+DA:115,1
+DA:116,1
+DA:128,1
+DA:147,1
+DA:155,0
+DA:156,0
+DA:157,0
+DA:158,0
+DA:160,1
+DA:162,0
+DA:163,0
+DA:164,0
+DA:165,0
+DA:167,1
+DA:169,0
+DA:170,0
+DA:171,0
+DA:172,0
+DA:173,0
+DA:175,1
+DA:189,0
+DA:190,0
+DA:192,0
+DA:193,0
+DA:194,0
+DA:195,0
+DA:196,0
+DA:198,0
+DA:199,0
+DA:200,0
+DA:202,1
+DA:216,0
+DA:218,0
+DA:219,0
+DA:220,0
+DA:221,0
+DA:222,0
+DA:224,0
+DA:225,0
+DA:226,0
+DA:228,1
+DA:237,0
+DA:238,0
+DA:240,1
+DA:248,0
+DA:249,0
+DA:250,0
+DA:251,0
+DA:252,0
+DA:253,0
+DA:255,0
+DA:257,1
+DA:265,0
+DA:266,0
+DA:267,0
+DA:269,0
+DA:270,0
+DA:271,0
+DA:272,0
+DA:273,0
+DA:275,1
+DA:280,0
+DA:282,1
+DA:294,0
+DA:301,1
+DA:307,0
+DA:309,1
+DA:311,0
+DA:313,1
+DA:320,0
+LF:98
+LH:44
+FN:54,63,Base.storerun
+FNDA:0,Base.storerun
+FN:66,71,Base.loadrun
+FNDA:0,Base.loadrun
+FN:74,94,Base.listruns
+FNDA:0,Base.listruns
+FN:97,102,Base.knowntags
+FNDA:0,Base.knowntags
+FN:105,106,Base.status
+FNDA:0,Base.status
+FN:109,113,Base.__aenter__
+FNDA:0,Base.__aenter__
+FN:116,125,Base.__aexit__
+FNDA:0,Base.__aexit__
+FN:147,158,Store.__init__
+FNDA:0,Store.__init__
+FN:160,165,Store._storerun
+FNDA:0,Store._storerun
+FN:167,173,Store._loadrun
+FNDA:0,Store._loadrun
+FN:175,200,Store.store
+FNDA:0,Store.store
+FN:202,226,Store.load
+FNDA:0,Store.load
+FN:228,238,Store.tagrun
+FNDA:0,Store.tagrun
+FN:240,255,Store.beginrun
+FNDA:0,Store.beginrun
+FN:257,273,Store.finishrun
+FNDA:0,Store.finishrun
+FN:275,280,Store.loadrun
+FNDA:0,Store.loadrun
+FN:282,299,Store.listruns
+FNDA:0,Store.listruns
+FN:301,307,Store.knowntags
+FNDA:0,Store.knowntags
+FN:309,311,Store.__aenter__
+FNDA:0,Store.__aenter__
+FN:313,320,Store.__aexit__
+FNDA:0,Store.__aexit__
+FNF:20
+FNH:0
+BRDA:162,0,jump to line 163,-
+BRDA:162,0,jump to line 165,-
+BRDA:163,0,jump to line 164,-
+BRDA:163,0,jump to line 165,-
+BRDA:170,0,jump to line 171,-
+BRDA:170,0,jump to line 173,-
+BRDA:171,0,jump to line 172,-
+BRDA:171,0,jump to line 173,-
+BRDA:193,0,jump to line 194,-
+BRDA:193,0,jump to line 196,-
+BRDA:198,0,jump to line 199,-
+BRDA:198,0,return from function 'store',-
+BRDA:219,0,jump to line 220,-
+BRDA:219,0,jump to line 222,-
+BRDA:249,0,jump to line 250,-
+BRDA:249,0,jump to line 255,-
+BRDA:251,0,jump to line 252,-
+BRDA:251,0,return from function 'beginrun',-
+BRDA:265,0,jump to line 266,-
+BRDA:265,0,jump to line 269,-
+BRF:20
+BRH:0
+end_of_record
+SF:girl/store/memory.py
+DA:1,1
+DA:3,1
+DA:4,1
+DA:5,1
+DA:8,1
+DA:14,1
+DA:15,0
+DA:16,0
+DA:18,1
+DA:19,0
+DA:20,0
+DA:22,1
+DA:23,0
+DA:24,0
+DA:26,1
+DA:34,0
+DA:40,1
+DA:41,0
+DA:43,1
+DA:44,0
+DA:46,1
+DA:47,0
+DA:49,1
+DA:50,0
+LF:24
+LH:13
+FN:14,16,BackendMemory.__init__
+FNDA:0,BackendMemory.__init__
+FN:18,20,BackendMemory.storerun
+FNDA:0,BackendMemory.storerun
+FN:22,24,BackendMemory.loadrun
+FNDA:0,BackendMemory.loadrun
+FN:26,38,BackendMemory.listruns
+FNDA:0,BackendMemory.listruns
+FN:40,41,BackendMemory.knowntags
+FNDA:0,BackendMemory.knowntags
+FN:43,44,BackendMemory.status
+FNDA:0,BackendMemory.status
+FN:46,47,BackendMemory.__aenter__
+FNDA:0,BackendMemory.__aenter__
+FN:49,50,BackendMemory.__aexit__
+FNDA:0,BackendMemory.__aexit__
+FNF:8
+FNH:0
+end_of_record
+SF:girl/store/sqlite.py
+DA:1,1
+DA:2,1
+DA:3,1
+DA:4,1
+DA:5,1
+DA:7,1
+DA:9,1
+DA:10,1
+DA:11,1
+DA:14,1
+DA:42,1
+DA:57,0
+DA:58,0
+DA:59,0
+DA:60,0
+DA:61,0
+DA:62,0
+DA:64,0
+DA:73,0
+DA:75,0
+DA:76,0
+DA:77,0
+DA:79,1
+DA:84,0
+DA:85,0
+DA:87,0
+DA:90,0
+DA:98,0
+DA:99,0
+DA:101,0
+DA:102,0
+DA:104,0
+DA:105,0
+DA:112,0
+DA:113,0
+DA:114,0
+DA:119,0
+DA:120,0
+DA:131,1
+DA:132,1
+DA:134,0
+DA:136,1
+DA:137,1
+DA:139,0
+DA:141,1
+DA:143,0
+DA:144,0
+DA:148,0
+DA:152,0
+DA:156,0
+DA:157,0
+DA:159,1
+DA:160,0
+DA:164,0
+DA:165,0
+DA:166,0
+DA:167,0
+DA:171,0
+DA:172,0
+DA:174,1
+DA:185,0
+DA:189,0
+DA:196,0
+DA:204,0
+DA:209,1
+DA:210,0
+DA:211,0
+DA:213,1
+DA:214,0
+DA:221,0
+DA:223,1
+DA:224,0
+DA:225,0
+DA:255,1
+DA:257,0
+DA:258,0
+LF:76
+LH:23
+FN:42,77,BackendSqlite.__init__
+FNDA:0,BackendSqlite.__init__
+FN:79,129,BackendSqlite._roll_vacuum
+FNDA:0,BackendSqlite._roll_vacuum
+FN:132,134,BackendSqlite._to_tagstr
+FNDA:0,BackendSqlite._to_tagstr
+FN:137,139,BackendSqlite._from_tagstr
+FNDA:0,BackendSqlite._from_tagstr
+FN:141,157,BackendSqlite.storerun
+FNDA:0,BackendSqlite.storerun
+FN:159,172,BackendSqlite.loadrun
+FNDA:0,BackendSqlite.loadrun
+FN:174,207,BackendSqlite.listruns
+FNDA:0,BackendSqlite.listruns
+FN:209,211,BackendSqlite.knowntags
+FNDA:0,BackendSqlite.knowntags
+FN:213,221,BackendSqlite.status
+FNDA:0,BackendSqlite.status
+FN:223,253,BackendSqlite.__aenter__
+FNDA:0,BackendSqlite.__aenter__
+FN:255,258,BackendSqlite.__aexit__
+FNDA:0,BackendSqlite.__aexit__
+FNF:11
+FNH:0
+BRDA:57,0,jump to line 58,-
+BRDA:57,0,jump to line 60,-
+BRDA:60,0,jump to line 61,-
+BRDA:60,0,jump to line 64,-
+BRDA:87,0,jump to line 90,-
+BRDA:87,0,jump to line 101,-
+BRDA:98,0,jump to line 99,-
+BRDA:98,0,jump to line 101,-
+BRDA:101,0,jump to line 102,-
+BRDA:101,0,jump to line 104,-
+BRDA:104,0,jump to line 105,-
+BRDA:104,0,jump to line 119,-
+BRDA:112,0,jump to line 113,-
+BRDA:112,0,jump to line 119,-
+BRDA:119,0,jump to line 120,-
+BRDA:119,0,return from function '_roll_vacuum',-
+BRDA:164,0,jump to line 165,-
+BRDA:164,0,jump to line 166,-
+BRF:18
+BRH:0
+end_of_record
+SF:girl/world.py
+DA:1,1
+DA:2,1
+DA:3,1
+DA:4,1
+DA:5,1
+DA:6,1
+DA:7,1
+DA:8,1
+DA:9,1
+DA:10,1
+DA:12,1
+DA:13,1
+DA:15,1
+DA:17,1
+DA:20,1
+DA:23,1
+DA:24,1
+DA:28,1
+DA:32,1
+DA:36,1
+DA:47,1
+DA:72,1
+DA:74,1
+DA:82,0
+DA:84,0
+DA:85,0
+DA:86,0
+DA:88,0
+DA:89,0
+DA:90,0
+DA:91,0
+DA:93,1
+DA:98,0
+DA:99,0
+DA:101,1
+DA:112,0
+DA:113,0
+DA:114,0
+DA:116,0
+DA:117,0
+DA:119,0
+DA:121,1
+DA:134,0
+DA:135,0
+DA:137,0
+DA:138,0
+DA:139,0
+DA:140,0
+DA:142,0
+DA:144,1
+DA:145,0
+DA:148,1
+DA:149,1
+DA:150,1
+DA:151,1
+DA:152,1
+DA:155,1
+DA:163,1
+DA:166,1
+DA:185,1
+DA:187,1
+DA:188,0
+DA:189,0
+DA:191,1
+DA:196,0
+DA:197,0
+DA:198,0
+DA:199,0
+DA:201,1
+DA:202,1
+DA:208,0
+DA:209,0
+DA:217,0
+DA:219,1
+DA:220,1
+DA:222,0
+DA:223,0
+DA:230,0
+DA:234,0
+DA:235,0
+DA:237,0
+DA:238,0
+DA:239,0
+DA:240,0
+DA:242,1
+DA:243,1
+DA:245,0
+DA:247,1
+DA:248,1
+DA:250,0
+DA:253,1
+DA:260,1
+DA:262,1
+DA:263,0
+DA:265,0
+DA:266,0
+DA:268,1
+DA:274,0
+LF:98
+LH:50
+FN:24,26,PacifierLike.is_new
+FNDA:0,PacifierLike.is_new
+FN:28,30,PacifierLike.storing
+FNDA:0,PacifierLike.storing
+FN:32,34,PacifierLike.loading
+FNDA:0,PacifierLike.loading
+FN:36,44,PacifierLike.performing
+FNDA:0,PacifierLike.performing
+FN:74,91,World.__init__
+FNDA:0,World.__init__
+FN:93,99,World.__aenter__
+FNDA:0,World.__aenter__
+FN:101,119,World.tag
+FNDA:0,World.tag
+FN:121,142,World.__aexit__
+FNDA:0,World.__aexit__
+FN:144,145,World.__repr__
+FNDA:0,World.__repr__
+FN:155,163,_proxies
+FNDA:1,_proxies
+FN:187,189,_WorldWebProxy.__init__
+FNDA:0,_WorldWebProxy.__init__
+FN:191,199,_WorldWebProxy._sess
+FNDA:0,_WorldWebProxy._sess
+FN:202,217,_WorldWebProxy.request
+FNDA:0,_WorldWebProxy.request
+FN:220,240,_WorldWebProxy.request_bytes
+FNDA:0,_WorldWebProxy.request_bytes
+FN:243,245,_WorldWebProxy.request_text
+FNDA:0,_WorldWebProxy.request_text
+FN:248,250,_WorldWebProxy.request_json
+FNDA:0,_WorldWebProxy.request_json
+FN:262,266,_WorldFileProxy.__init__
+FNDA:0,_WorldFileProxy.__init__
+FN:268,274,_WorldFileProxy.__call__
+FNDA:0,_WorldFileProxy.__call__
+FNF:18
+FNH:1
+BRDA:112,0,jump to line 113,-
+BRDA:112,0,return from function 'tag',-
+BRDA:114,0,jump to line 116,-
+BRDA:114,0,return from function 'tag',-
+BRDA:116,0,jump to line 117,-
+BRDA:116,0,jump to line 119,-
+BRDA:134,0,jump to line 135,-
+BRDA:134,0,jump to line 137,-
+BRDA:137,0,jump to line 138,-
+BRDA:137,0,jump to line 142,-
+BRDA:196,0,jump to line 197,-
+BRDA:196,0,jump to line 199,-
+BRDA:208,0,jump to line 209,-
+BRDA:208,0,jump to line 217,-
+BRDA:222,0,jump to line 223,-
+BRDA:222,0,jump to line 234,-
+BRF:16
+BRH:0
+end_of_record

@@ -1,8 +1,0 @@
-__pycache__/
-*.pyc
-.coverage
-.pytest_cache/
-htmlcov/
-coverage.lcov
-apidocs/
-ex.sqlite
