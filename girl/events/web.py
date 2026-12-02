@@ -46,10 +46,7 @@ MethodStr = Literal[
 class Request:
     """Shim class for :class:`aiohttp.web.Request`.
 
-    There is no reason to construct one outside library code. Even
-    within library code, one of :meth:`Request._from_aiohttp`,
-    :meth:`Request._from_storage` or :meth:`Request._from_bytes`
-    should be used.
+    There is no reason to construct one outside library code.
 
     Web event handlers will receive an instance of this class and
     are expected to return or yield a value with :meth:`respond`.

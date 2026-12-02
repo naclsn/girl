@@ -54,6 +54,7 @@ class _AppHooks:
     These names are meant to be used as decorator to callback functions:
 
     - @ :attr:`start`
+    - @ :attr:`status`
     - @ :attr:`submit`
     - @ :attr:`stop`
     """
@@ -129,8 +130,8 @@ class App:
     The life-cycle of an app is implemented by :meth:`__call__` as follow:
 
     1. the store is started;
-    2. the various event engines are started;
-    3. @ :meth:`ready` handlers are ran;
+    2. @ :meth:`ready` handlers are ran;
+    3. the various event engines are started;
     4. runtime (events are served to handlers and run data stored);
     5. on interruption/termination, all stops in reverse order.
 

@@ -28,9 +28,9 @@ class EventsBase(ABC, Generic[_R_, *_P_]):
     """The base class for an event engine.
 
     An event engine integrates into the life-cycle of its controlling
-    :class:`girl.App` in the following broad way:
+    :class:`girl.app.App` in the following broad way:
 
-    - @ :meth:`event` is used to register handlers (:class:`Handler`);
+    - @ :meth:`event` is used to register handlers function;
     - the engine is started;
     - event received are dispatched to handlers;
     - the engine is stopped.
@@ -52,7 +52,7 @@ class EventsBase(ABC, Generic[_R_, *_P_]):
         (host+path pair). If such duplication happens, :meth:`event`
         must raise :class:`AlreadyObservedError`.
 
-        :raises: AlreadyObservedError
+        :raises AlreadyObservedError: already observed.
         """
 
     @abstractmethod

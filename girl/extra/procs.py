@@ -18,8 +18,6 @@ from inspect import iscoroutinefunction
 from io import TextIOBase
 from io import UnsupportedOperation
 from logging import getLogger
-from pathlib import Path as StdPath
-from pathlib import PurePath
 from pdb import Pdb
 from pydoc import Helper
 from traceback import format_exception
@@ -113,8 +111,8 @@ class Interact(TextIOBase, IO[str]):
     def sync(self, co: Coroutine[Any, Any, _T_], /, timeout: float | None = None):
         """delegates to _loop: don't call on same thread as it was created
 
-        :param:`co` being an arbitrary coroutine, it could further down
-        be invoking the current thread's loop. This deadlock will not be
+        ``co`` being an arbitrary coroutine, it could further down be
+        invoking the current thread's loop. This deadlock will not be
         explicitely detected here.
         """
         try:
@@ -262,7 +260,7 @@ async def interact(*, app: App, io: Interact):
 async def lshandlers(filt: str = "all:*", /, *, app: App):
     """List matching registed handlers.
 
-    :param:`filt` is of the form ``<event-type>:<glob-pat>``.
+    ``filt`` is of the form ``<event-type>:<glob-pat>``.
     Known values for ``<event-type>`` are:
 
     - all
@@ -304,7 +302,7 @@ async def lsevents(
     """List matching event run.
 
     The results are :class:`RunInfoPartial` (contains no ``data``).
-    See :meth:`girl.store.base.listruns`.
+    See :meth:`girl.store.base.Store.listruns`.
     """
     if isinstance(min_ts, str):
         min_ts = datetime.fromisoformat(min_ts)
@@ -331,7 +329,7 @@ async def lsevents(
 async def lsdata(runid: str, /, *, app: App):
     """Obtain all data for a specific run.
 
-    See :meth:`girl.store.base.loadrun`.
+    See :meth:`girl.store.base.Store.loadrun`.
     """
     return await app.store.loadrun(runid)
 

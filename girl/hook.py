@@ -60,9 +60,9 @@ class Hook(Generic[*_P_, _R_]):
 
         The meaning of the config params are:
 
-        - :param:`before`: the new callback must run before this set;
-        - :param:`after`: the new callback must run after this set;
-        - :param:`failed`: run when this set failed.
+        - ``before``: the new callback must run before this set;
+        - ``after``: the new callback must run after this set;
+        - ``failed``: run when this set failed.
 
         ``before`` is exactly equivalent to having ``after`` at the
         registering of each other callback in the set. ``failed`` means

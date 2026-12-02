@@ -49,8 +49,8 @@ class World:
             await fn(*app.web.args_from_data(world, *...))
 
     The proxy classes default to the storing variants unless
-    :param:`runid` is provided in which case they default to
-    the loading ones.
+    ``runid`` is provided in which case they default to the
+    loading ones.
     """
 
     __slots__ = ("app", "id", "runid", "is_new", "web", "file")
@@ -87,7 +87,7 @@ class World:
     async def __aenter__(self):
         """Prepare run.
 
-        See also :meth:`girl.store.Store.beginrun`.
+        See also :meth:`girl.store.base.Store.beginrun`.
         """
         await self.app.store.beginrun(self)
         return self
@@ -121,7 +121,7 @@ class World:
     ):
         """Finalize run.
 
-        See also :meth:`girl.store.Store.finishrun`.
+        See also :meth:`girl.store.base.Store.finishrun`.
 
         If the run was interrupted by an exception, the trace is stored
         as part of the run under the key ``*exception*``.

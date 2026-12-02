@@ -61,8 +61,8 @@ class _ProxyPath(type(PurePath()), ABC):
 class FileProxy(ABC):
     """Proxies file system related accesses (see :class:`World`).
 
-    Internally uses derivatives of ABC :class:`ProxyPath`,
-    see :meth:`__call__`::
+    Internally uses derivatives of ABC :class:`_ProxyPath`, use
+    :meth:`__call__`::
 
         f = world.file("./README.txt")
         _ = f.read_text()

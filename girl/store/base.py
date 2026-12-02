@@ -146,7 +146,8 @@ class Store:
     """Stores data and information for transiting events.
 
     The :class:`Store` class shells around a backend. External
-    backends can be created by implementing :class:`Base`, shipped:
+    backends can be created by implementing :class:`BackendBase`;
+    shipped:
     - :class:`BackendMemory`
     - :class:`BackendSqlite`
 
@@ -323,7 +324,7 @@ class Store:
         return await self._backend.knowntags()
 
     async def __aenter__(self):
-        """Delegate to :meth:`Base.__aenter__`."""
+        """Delegate to :meth:`BackendBase.__aenter__`."""
         await self._backend.__aenter__()
         return self
 
@@ -333,5 +334,5 @@ class Store:
         exc_value: BaseException | None = None,
         traceback: TracebackType | None = None,
     ):
-        """Delegate to :meth:`Base.__aexit__`."""
+        """Delegate to :meth:`BackendBase.__aexit__`."""
         await self._backend.__aexit__(exc_type, exc_value, traceback)
