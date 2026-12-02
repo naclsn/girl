@@ -24,10 +24,10 @@ class WebProxy
 """
 
 import json as jsonn
-from pathlib import Path as StdPath
-from unittest.mock import AsyncMock
 from collections.abc import Callable
+from pathlib import Path as StdPath
 from typing import TypeVar
+from unittest.mock import AsyncMock
 from unittest.mock import Mock
 from unittest.mock import patch
 
@@ -40,9 +40,9 @@ from girl.app import App
 from girl.proxy.file import LoadingFileProxy
 from girl.proxy.file import StoringFileProxy
 from girl.proxy.file import _ProxyPath
-from girl.proxy.web import WebProxy
 from girl.proxy.web import LoadingWebProxy
 from girl.proxy.web import StoringWebProxy
+from girl.proxy.web import WebProxy
 from girl.store.base import RunInfoFull
 from girl.store.base import Store
 from girl.store.memory import BackendMemory

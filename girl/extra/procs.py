@@ -3,11 +3,9 @@
 from __future__ import annotations
 
 import asyncio
-import sys
 import importlib
+import sys
 from codeop import compile_command
-from pathlib import Path as StdPath
-from pathlib import PurePath
 from collections import ChainMap
 from collections.abc import Awaitable
 from collections.abc import Coroutine
@@ -20,6 +18,8 @@ from inspect import iscoroutinefunction
 from io import TextIOBase
 from io import UnsupportedOperation
 from logging import getLogger
+from pathlib import Path as StdPath
+from pathlib import PurePath
 from pdb import Pdb
 from pydoc import Helper
 from traceback import format_exception
@@ -442,4 +442,4 @@ async def reloadevent(id: str, /, *, app: App):
             setattr(wrapper, "__wrapped__", fn)
             ev._handlers[id] = (wrapper, fn)
         case _:
-            assert not 'reachable'
+            assert not "reachable"

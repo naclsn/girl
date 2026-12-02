@@ -126,9 +126,8 @@ class World:
         If the run was interrupted by an exception, the trace is stored
         as part of the run under the key ``*exception*``.
         """
-        # XXX: hack lmao TODO
-        if getattr(self.web, "_inner", None) is not None:
-            await getattr(self.web, "_inner").close()
+        await self.file.close()
+        await self.web.close()
 
         if exc_value is not None and self.is_new:
             trace = "".join(format_exception(exc_value)).encode()

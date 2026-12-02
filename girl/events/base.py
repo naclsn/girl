@@ -13,18 +13,6 @@ from typing import TypeVarTuple
 if TYPE_CHECKING:  # pragma: no cover
     from ..world import World
 
-# _Fn_ = TypeVar("_Fn_", bound=Callable[..., object])
-#
-#
-# def _reload_guard(
-#     id: str,
-# ) -> Callable[[Callable[[_Fn_], _Fn_]], Callable[[_Fn_], _Fn_]]:
-#     """idea: only call function if not reloading or reloading this TODO"""
-#     if True or id is ladida:
-#         return lambda adder: adder
-#     return lambda adder: lambda fn: fn
-
-
 _P_ = TypeVarTuple("_P_")
 _R_ = TypeVar("_R_")
 

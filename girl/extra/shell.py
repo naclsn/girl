@@ -71,9 +71,9 @@ class Shell:
         ["interact"]
         >>>
 
-    Note that atow it exposes all procedures in :mod:`extra.procs`,
-    which are for some powerfull and potentially destructives.
-    (TODO: allowlist/denylist.)
+    By default it exposes all procedures in :mod:`extra.procs`, some of
+    which can be powerfull and potentially destructive. Allowed procs
+    can be controlled with ``allow_set``/``deny_set``.
     """
 
     __slots__ = ("_procs", "_tags", "_file_means")

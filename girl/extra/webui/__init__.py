@@ -5,10 +5,10 @@ from collections.abc import Awaitable
 from collections.abc import Callable
 from collections.abc import Iterable
 from functools import cached_property
-from typing import cast
 from logging import getLogger
 from pathlib import PurePath
 from typing import Literal
+from typing import cast
 
 from aiohttp import web
 

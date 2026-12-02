@@ -57,6 +57,8 @@ class WebProxy(ABC):
     @abstractmethod
     def __init__(self, world: World): ...  # pragma: no cover
 
+    async def close(self): ...
+
     @_proxies(aiohttp.ClientSession.request)
     async def request(self, method: ..., url: ..., **kwargs: ...):
         """Makes a simple untracked request and discard the result.
@@ -91,6 +93,11 @@ class StoringWebProxy(WebProxy):
     def __init__(self, world: World):
         self._world = world
         self._inner = None
+
+    @override
+    async def close(self):
+        if self._inner is not None:
+            await self._inner.close()
 
     @property
     def _sess(self):

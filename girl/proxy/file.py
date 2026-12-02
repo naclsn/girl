@@ -74,6 +74,8 @@ class FileProxy(ABC):
         # no __slots__ in child class, see .raw property of ABC
         self.RunPath = type("RunPath", (_ProxyPath,), {"_proxy": self})
 
+    async def close(self): ...
+
     @abstractmethod
     def read_bytes(self, path: str) -> bytes: ...  # pragma: no cover
 

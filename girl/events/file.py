@@ -69,6 +69,10 @@ class EventsFile(EventsBase[Awaitable[None], Path]):
 
         So as to work with fifos/sockets, these nodes cause trigger
         when created (:attr:`asyncinotify.Mask.CREATE`).
+
+        When multiples handlers are registered in a way that they
+        trigger for a same file, they will be started in an unspecified
+        order and execute asynchronously.
         """
         # need to hackishly elevate to path just to absolute and test is_dir
         dirname = StdPath(dirname).absolute()
@@ -150,19 +154,14 @@ class EventsFile(EventsBase[Awaitable[None], Path]):
                     _logger.debug(f"Skipping {event.path} because {repr(event.mask)}")
                     continue
 
-                search = (
-                    (id, self._handlers[id])
-                    for pat, id in self._watched[event.watch]
-                    if fnmatch(str(event.name), pat)
-                )
-                # TODO: could find multiple, na? filter and for create_task?
-                found = next(search, None)
-                if not found:
-                    continue
-
-                task = asyncio.create_task(self._task_make(*found, event.path))
-                self._running.add(task)
-                task.add_done_callback(self._task_done)
+                # there could be multiple handlers matching
+                # (eg './a.*' and './*.b' for './a.b')
+                for pat, id in self._watched[event.watch]:
+                    if fnmatch(str(event.name), pat):
+                        fn = self._handlers[id]
+                        task = asyncio.create_task(self._task_make(id, fn, event.path))
+                        self._running.add(task)
+                        task.add_done_callback(self._task_done)
 
         except (KeyboardInterrupt, asyncio.CancelledError):
             pass
