@@ -20,6 +20,7 @@ class Hook(Generic[*_P_, _R_]):
     """Hook system with dependency-based callback ordering."""
 
     __slots__ = ("_cbs", "_cbs_after", "_cbs_failed")
+    # type Fn = Callable[[*_P_], Awaitable[_R_]] # TODO
 
     def __init__(self):
         self._cbs = set[_F_[*_P_, _R_]]()

@@ -36,6 +36,8 @@ class EventsBase(ABC, Generic[_R_, *_P_]):
     - the engine is stopped.
     """
 
+    # type Handler = Callable[[World, *_P_], _R_] # TODO
+
     @abstractmethod
     def summary(self) -> str:
         """Mostly free-form summary."""
