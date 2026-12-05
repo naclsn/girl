@@ -8,8 +8,6 @@ from logging import getLogger
 from pathlib import Path as StdPath
 from pathlib import PurePath
 from typing import TYPE_CHECKING
-from typing import Callable
-from typing import TypeVar
 from typing import override
 
 from asyncinotify import Inotify
@@ -33,11 +31,9 @@ _logger = getLogger(__name__)
 # So we have both but we test for file type; only regular files call handler
 # on CLOSE_WRITE, other (in fifo/socket/symlink/dir/dev..) on CREATE.
 _MASK = Mask.CREATE | Mask.CLOSE_WRITE | Mask.EXCL_UNLINK | Mask.ONLYDIR
-_PatAndId = tuple[str, str]
+type _PatAndId_ = tuple[str, str]
 
 Path = file._ProxyPath
-FileHandler = Callable[["world.World", Path], Awaitable[None]]
-_FileHandler_ = TypeVar("_FileHandler_", bound=FileHandler)
 
 
 class EventsFile(EventsBase[Awaitable[None], Path]):
@@ -45,10 +41,10 @@ class EventsFile(EventsBase[Awaitable[None], Path]):
 
     def __init__(self, app: App):
         self._app = app
-        self._handlers = dict[str, FileHandler]()
+        self._handlers = dict[str, EventsFile.Handler_]()
 
         self._inotify: Inotify | None = None
-        self._watched = defaultdict[Watch, list[_PatAndId]](list)
+        self._watched = defaultdict[Watch, list[_PatAndId_]](list)
 
     @override
     def summary(self):
@@ -82,7 +78,7 @@ class EventsFile(EventsBase[Awaitable[None], Path]):
 
         id = f"{dirname}/{fileglob}"
 
-        def adder(fn: _FileHandler_) -> _FileHandler_:
+        def adder[F: EventsFile.Handler_](fn: F) -> F:
             if id in self._handlers:
                 raise AlreadyObservedError(__class__, id)
 
@@ -113,7 +109,7 @@ class EventsFile(EventsBase[Awaitable[None], Path]):
     def args_from_data(self, world: world.World, path: str | PurePath):
         return world, world.file(path)
 
-    async def _task_make(self, id: str, fn: FileHandler, path: StdPath):
+    async def _task_make(self, id: str, fn: EventsFile.Handler_, path: StdPath):
         async with world.World(self._app, id) as w:
             _logger.debug(f"File event with {w!r}")
             pathh = w.file(path.absolute())

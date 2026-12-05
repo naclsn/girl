@@ -26,7 +26,6 @@ class WebProxy
 import json as jsonn
 from collections.abc import Callable
 from pathlib import Path as StdPath
-from typing import TypeVar
 from unittest.mock import AsyncMock
 from unittest.mock import Mock
 from unittest.mock import patch
@@ -82,17 +81,12 @@ async def loading_proxies(request: FixtureRequest, meme: App):
         yield world
 
 
-_T_ = TypeVar("_T_")
+def _fileops[T](*ops: Callable[[_ProxyPath], T]) -> list[Callable[[_ProxyPath], T]]:
+    return list(ops)
 
 
-def _fileops(
-    *ops: Callable[[_ProxyPath], _T_]
-) -> tuple[Callable[[_ProxyPath], _T_], ...]:
-    return ops
-
-
-def _webops(*ops: Callable[[WebProxy], _T_]) -> tuple[Callable[[WebProxy], _T_], ...]:
-    return ops
+def _webops[T](*ops: Callable[[WebProxy], T]) -> list[Callable[[WebProxy], T]]:
+    return list(ops)
 
 
 @mark.parametrize(

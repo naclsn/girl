@@ -7,8 +7,6 @@ from datetime import date
 from datetime import datetime
 from logging import getLogger
 from typing import TYPE_CHECKING
-from typing import Callable
-from typing import TypeVar
 from typing import override
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -17,9 +15,6 @@ if TYPE_CHECKING:  # pragma: no cover
 from .. import world
 from .base import AlreadyObservedError
 from .base import EventsBase
-
-CronHandler = Callable[["world.World"], Awaitable[None]]
-_CronHandler_ = TypeVar("_CronHandler_", bound=CronHandler)
 
 _logger = getLogger(__name__)
 
@@ -189,7 +184,7 @@ class EventsCron(EventsBase[Awaitable[None]]):
 
     def __init__(self, app: App):
         self._app = app
-        self._handlers = dict[str, tuple[_Schedule, CronHandler]]()
+        self._handlers = dict[str, tuple[_Schedule, EventsCron.Handler_]]()
 
     @override
     def summary(self):
@@ -218,7 +213,7 @@ class EventsCron(EventsBase[Awaitable[None]]):
 
         id = str(sched)
 
-        def adder(fn: _CronHandler_) -> _CronHandler_:
+        def adder[F: EventsCron.Handler_](fn: F) -> F:
             if id in self._handlers:
                 raise AlreadyObservedError(__class__, id)
 
@@ -243,7 +238,7 @@ class EventsCron(EventsBase[Awaitable[None]]):
     def args_from_data(self, world: world.World):
         return (world,)
 
-    async def _task_make(self, id: str, fn: CronHandler):
+    async def _task_make(self, id: str, fn: EventsCron.Handler_):
         async with world.World(self._app, id) as w:
             _logger.debug(f"Cron event with {w!r}")
             await fn(w)

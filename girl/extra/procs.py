@@ -25,7 +25,6 @@ from typing import IO
 from typing import Any
 from typing import Callable
 from typing import TypedDict
-from typing import TypeVar
 from typing import override
 
 from ..app import App
@@ -36,11 +35,10 @@ from ..world import World
 
 _logger = getLogger(__name__)
 
-_Afn_ = TypeVar("_Afn_", bound=Callable[..., Awaitable[object]])
 _known_procs = set[str]()
 
 
-def _proc(rfn: _Afn_) -> _Afn_:
+def _proc[F: Callable[..., Awaitable[object]]](rfn: F) -> F:
     @wraps(rfn)
     async def wfn(*a: ..., app: App | None = None, io: Interact | None = None):
         ka = dict[str, object]()
@@ -58,9 +56,6 @@ def _proc(rfn: _Afn_) -> _Afn_:
 
 def known_procs():
     return set(_known_procs)
-
-
-_T_ = TypeVar("_T_")
 
 
 class Interact(TextIOBase, IO[str]):
@@ -108,7 +103,7 @@ class Interact(TextIOBase, IO[str]):
     @override
     def __del__(self): ...
 
-    def sync(self, co: Coroutine[Any, Any, _T_], /, timeout: float | None = None):
+    def sync[T](self, co: Coroutine[Any, Any, T], /, timeout: float | None = None):
         """delegates to _loop: don't call on same thread as it was created
 
         ``co`` being an arbitrary coroutine, it could further down be
@@ -282,7 +277,7 @@ async def lshandlers(filt: str = "all:*", /, *, app: App):
     )
 
 
-class SearchTagSetsPlain_(TypedDict):
+class SearchTagSetsPlain(TypedDict):
     all: list[str]
     any: list[str]
     none: list[str]
@@ -399,7 +394,7 @@ async def pdbrun(
                         await fn(*ar)
                     else:
                         assert not "reachable"
-                except SystemExit, ConnectionError:
+                except (SystemExit, ConnectionError):
                     return
 
         # because the `io: Interact` will be used sync by Pdb, it will ask for tasks

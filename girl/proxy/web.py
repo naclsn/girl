@@ -7,8 +7,6 @@ from collections.abc import Awaitable
 from typing import TYPE_CHECKING
 from typing import Callable
 from typing import Concatenate
-from typing import ParamSpec
-from typing import TypeVar
 from typing import override
 
 # not using direct 'from' import for mocking to work
@@ -17,19 +15,12 @@ import aiohttp
 if TYPE_CHECKING:  # pragma: no cover
     from ..world import World
 
-_Params_ = ParamSpec("_Params_")
-_RetInner_ = TypeVar("_RetInner_")
-_RetProxy_ = TypeVar("_RetProxy_")
-_SelfInner_ = TypeVar("_SelfInner_")
-_SelfProxy_ = TypeVar("_SelfProxy_")
+type _Meth_[S, **P, R] = Callable[Concatenate[S, P], R]
 
 
-def _proxies(
-    _proxied: Callable[Concatenate[_SelfInner_, _Params_], _RetInner_],
-) -> Callable[
-    [Callable[Concatenate[_SelfProxy_, _Params_], _RetProxy_]],
-    Callable[Concatenate[_SelfProxy_, _Params_], _RetProxy_],
-]:
+def _proxies[SelfIn, RetIn, SelfPx, RetPx, **P](
+    _proxied: _Meth_[SelfIn, P, RetIn],
+) -> Callable[[_Meth_[SelfPx, P, RetPx]], _Meth_[SelfPx, P, RetPx]]:
     """Used internally to carry a method's signature from one class to
     a corresponding method on a proxy class."""
     return lambda proxy: proxy

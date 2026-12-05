@@ -17,7 +17,7 @@ from ...events.web import Request
 from ...store.base import SearchTagSets
 from ...world import World
 from .. import procs
-from ..procs import SearchTagSetsPlain_
+from ..procs import SearchTagSetsPlain
 
 _logger = getLogger(__name__)
 
@@ -67,7 +67,7 @@ class Webui:
         query_default_backrange: float = 60 * 60 * 24,
         # these tags will be added by default to the search filters;
         # they can then be edited just like any other added manually
-        initial_search_tags: Iterable[str] | SearchTagSets | SearchTagSetsPlain_ = (),
+        initial_search_tags: Iterable[str] | SearchTagSets | SearchTagSetsPlain = (),
         # how many notifs will be at most put in the feed's list
         notif_limit: int = 500,
         # whether or not to use a web socket for live feed
@@ -94,7 +94,7 @@ class Webui:
         if isinstance(initial_search_tags, SearchTagSets):
             self._initial_search_tags = initial_search_tags
         elif isinstance(initial_search_tags, dict):
-            istp = cast(SearchTagSetsPlain_, initial_search_tags)
+            istp = cast(SearchTagSetsPlain, initial_search_tags)
             self._initial_search_tags = SearchTagSets(
                 set(istp["all"]), set(istp["any"]), set(istp["none"])
             )

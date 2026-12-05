@@ -79,7 +79,7 @@ class _CounterMetric(_BaseMetric):
 
 @dataclass(frozen=True, slots=True)
 class _MetricList:
-    # fmt: off; these must be kept sorted by name
+    # fmt: off; (to have them single line); these must be kept sorted by name
     python_info = _GaugeMetric(1, None, "runtime")
     known_tags_total = _GaugeMetric(0, None, "known tags count total")
     run_duration_seconds_total = _CounterMetric(0, "seconds", "total of end-start for runs of event id (0 at restart)")

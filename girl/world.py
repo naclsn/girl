@@ -1,18 +1,9 @@
 from __future__ import annotations
 
-from asyncio import Future
-from asyncio import get_event_loop  # for create_future
-from collections.abc import Awaitable
-from collections.abc import Callable
-from collections.abc import Container
-from functools import wraps
 from logging import getLogger
 from traceback import format_exception
 from types import TracebackType
 from typing import TYPE_CHECKING
-from typing import ParamSpec
-from typing import TypeVar
-from typing import overload
 from typing import override
 
 from coolname import generate_slug
@@ -152,101 +143,4 @@ class World:
         return f"<world.World {self.id!r} {self.runid!r}>"
 
 
-_P_ = ParamSpec("_P_")
-_R_ = TypeVar("_R_")
-
-
-@overload
-def acache(
-    user_function: Callable[_P_, Awaitable[_R_]], /
-) -> Callable[_P_, Awaitable[_R_]]: ...
-
-
-@overload
-def acache(
-    *,
-    maxsize: int | None = None,
-    ignore_params: Container[int | str] = (),
-) -> Callable[[Callable[_P_, Awaitable[_R_]]], Callable[_P_, Awaitable[_R_]]]: ...
-
-
-def acache(
-    user_function: Callable[_P_, Awaitable[_R_]] | None = None,
-    /,
-    *,
-    maxsize: int | None = None,
-    ignore_params: Container[int | str] = (),
-) -> ...:
-    """Async cache around an assumed pure function.
-
-    Async safe, not thread safe (for a given wrapped function).
-
-    Exceptions are also cached.
-
-    Arguments to the cached function must be hashable, otherwise
-    the result is simply not cached. Parameters may be ignored from
-    the cache key with ``ignore_params``:
-
-    - a :class:`int` item means ignore the 0-base positional argument,
-    - a :class:`str` item means ignore the matching keyworld argument.
-
-    View the cache statistics tuple (hits, misses, maxsize, currsize)
-    with ``f.cache_info()``. Clear the cache and statistics with
-    ``f.cache_clear()``. Access the underlying function with
-    ``f.__wrapped__``.
-
-        "Async pure? A pure function should always be sync!"
-        What about an external API call?
-    """
-
-    def impl(user_function: Callable[_P_, Awaitable[_R_]], /):
-        hits = misses = 0
-        cache = dict[tuple[object, ...], Future[_R_]]()
-
-        @wraps(user_function)
-        async def w(*a: _P_.args, **ka: _P_.kwargs):
-            nonlocal hits, misses
-
-            ar = tuple(v for k, v in enumerate(a) if k not in ignore_params) + tuple(
-                (k, v) for k, v in ka.items() if k not in ignore_params
-            )
-            try:
-                # when the cache is empty .pop doesn't hash its argument
-                # and raises KeyError right away; invoke the hashing explicitly
-                hash(ar)
-                # explicitly removing and re-adding it makes it go
-                # to the end (dicts are in insertion order)
-                cache[ar] = r = cache.pop(ar)
-                hits += 1
-
-            except TypeError:
-                misses += 1  # considered a cache miss...
-                _logger.warning(f"not caching: unhashable args to {user_function!r}")
-                return await user_function(*a, **ka)
-
-            except KeyError:
-                misses += 1
-                cache[ar] = r = get_event_loop().create_future()
-                try:
-                    r.set_result(await user_function(*a, **ka))
-                except BaseException as exc:
-                    r.set_exception(exc)
-
-                if maxsize is not None and maxsize < len(cache):
-                    # delete the first entry (oldest in insertion order) which
-                    # isn't currently being computed; worse case scenario it's
-                    # ours and this cache is poorly configured
-                    del cache[next(k for k, v in cache.items() if v.done())]
-
-            return await r
-
-        def clear():
-            nonlocal hits, misses
-            hits = misses = 0
-            cache.clear()
-
-        setattr(w, "cache_info", lambda: (hits, misses, maxsize, len(cache)))
-        setattr(w, "cache_clear", clear)
-        return w
-
-    return impl if user_function is None else impl(user_function)
+# TODO: wacache

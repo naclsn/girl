@@ -14,7 +14,6 @@ from pathlib import PurePath
 from typing import TYPE_CHECKING
 from typing import Callable
 from typing import Literal
-from typing import TypeVar
 from typing import override
 
 from aiohttp import web
@@ -29,7 +28,7 @@ from .base import EventsBase
 
 _logger = getLogger(__name__)
 
-MethodStr = Literal[
+type MethodStr_ = Literal[
     "*",
     "CONNECT",
     "HEAD",
@@ -55,7 +54,7 @@ class Request:
     def __init__(
         self,
         world: world.World,
-        method: MethodStr,
+        method: MethodStr_,
         rel_url: URL,
         match_info: dict[str, str],
         head: dict[str, str],
@@ -185,23 +184,21 @@ class Request:
         return cls(world, meth, URL(rel_url), match_info, headers, body, None)
 
 
-_Ret = Awaitable[web.StreamResponse] | AsyncGenerator[web.StreamResponse]
-HttpHandler = Callable[["world.World", Request], _Ret]
-_HttpHandler_ = TypeVar("_HttpHandler_", bound=HttpHandler)
+type _Ret_ = Awaitable[web.StreamResponse] | AsyncGenerator[web.StreamResponse]
+type _Bind_ = tuple[str, int] | PurePath
+type _WrapperAndFn_ = tuple[
+    Callable[[web.Request], Awaitable[web.Response]], EventsWeb.Handler_
+]
 
-_Bind = tuple[str, int] | PurePath
 
-
-class EventsWeb(EventsBase[_Ret, Request]):
+class EventsWeb(EventsBase[_Ret_, Request]):
     """Event engine for an http server."""
 
     def __init__(self, app: App):
         self._app = app
-        self._handlers = dict[
-            str, tuple[Callable[[web.Request], Awaitable[web.Response]], HttpHandler]
-        ]()
+        self._handlers = dict[str, _WrapperAndFn_]()
 
-        self._apps = defaultdict[_Bind, web.Application](web.Application)
+        self._apps = defaultdict[_Bind_, web.Application](web.Application)
 
     @override
     def summary(self):
@@ -215,7 +212,7 @@ class EventsWeb(EventsBase[_Ret, Request]):
         return txt
 
     @override
-    def event(self, bind: str | PurePath, method: MethodStr, path: str):
+    def event(self, bind: str | PurePath, method: MethodStr_, path: str):
         """Register a function to be called with a request.
 
         If ``bind`` is a :class:`str` containing a ``":"``, it is parsed
@@ -243,7 +240,7 @@ class EventsWeb(EventsBase[_Ret, Request]):
 
         id = f"{bind} {method} {path}"
 
-        def adder(fn: _HttpHandler_) -> _HttpHandler_:
+        def adder[F: EventsWeb.Handler_](fn: F) -> F:
             if id in self._handlers:
                 raise AlreadyObservedError(__class__, id)
 
@@ -305,7 +302,7 @@ class EventsWeb(EventsBase[_Ret, Request]):
     def args_from_data(
         self,
         world: world.World,
-        method: MethodStr,
+        method: MethodStr_,
         rel_url: str,
         /,
         *,
@@ -331,7 +328,7 @@ class EventsWeb(EventsBase[_Ret, Request]):
 
     @override
     async def __aenter__(self):
-        async def _serv(bind: _Bind, app: web.Application):
+        async def _serv(bind: _Bind_, app: web.Application):
             # default timeout is 60s, however it's not rare to have eg
             # an active ws connection at shutdown in which case it makes
             # no sense waiting that long; pack up and leave asap
@@ -362,7 +359,7 @@ class EventsWeb(EventsBase[_Ret, Request]):
 
     @staticmethod
     async def fake_event_helper(
-        fn: HttpHandler, world: world.World, req: Request
+        fn: EventsWeb.Handler_, world: world.World, req: Request
     ):  # pragma: no cover
         """Help with ``HttpHandler`` being either coro or asyncgen.
 

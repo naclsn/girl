@@ -1,11 +1,9 @@
 import asyncio
-from collections.abc import Awaitable
-from collections.abc import Callable
 from os import environ  # for PYTEST_CURRENT_TEST
 
 from pytest import mark
 
-from girl.hook import Hook
+from girl.gbits import Hook
 
 
 def disjoint(a: range, b: range):
@@ -22,7 +20,7 @@ class graph:
         self._now = 0
         self.order = list[str]()
         self.times = dict[str, range]()
-        self._fs = dict[str, Callable[[], Awaitable[None]]]()
+        self._fs = dict[str, Hook[None].Fn_]()
 
     def tl(self, names: set[str] | None):
         return {self._fs[name] for name in names or ()}

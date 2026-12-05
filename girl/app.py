@@ -7,7 +7,6 @@ from collections.abc import Iterable
 from collections.abc import Sequence
 from logging import getLogger
 from typing import TypedDict
-from typing import TypeVarTuple
 from typing import override
 
 import aiohttp
@@ -17,15 +16,13 @@ import aiohttp.typedefs
 from .events import cron
 from .events import file
 from .events import web
-from .hook import Hook
+from .gbits import Hook
 from .store import base
 
 _logger = getLogger(__name__)
 
-_P_ = TypeVarTuple("_P_")
 
-
-class _AppHook(Hook["App", *_P_, None]):
+class _AppHook[*P](Hook[None, "App", *P]):
     """Hook system for events on :class:`App`, see :class:`_AppHooks`."""
 
     __slots__ = ("name",)
@@ -36,7 +33,7 @@ class _AppHook(Hook["App", *_P_, None]):
 
     @override
     async def trigger(  # pyright: ignore[reportIncompatibleMethodOverride]
-        self, app: App, *ar: *_P_, timeout: float | None = None
+        self, app: App, *ar: *P, timeout: float | None = None
     ):
         try:
             async with asyncio.timeout(timeout):
