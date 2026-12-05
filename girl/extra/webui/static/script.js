@@ -1,22 +1,27 @@
-/*-*/; onload = async function() {
-    'use strict';
-    const {
-        subpath: SUBPATH,
-        basic_auth_passwd: BASIC_AUTH_PASSWD,
-        query_default_backrange: QUERY_DEFAULT_BACKRANGE,
-        notif_limit: NOTIF_LIMIT,
-        app_name: APP_NAME,
-    } = await fetch('-/sitelocal.json').then(r => r.json());
+/*-*/; onload = function() { 'use strict'; fetch('-/sitelocal.json').then(r => r.json()).then(/** @param {{
+    subpath: string,
+    tags: string[],
+    basic_auth_passwd: boolean,
+    query_default_backrange: number,
+    initial_search_tags: {all: string[], any: string[], none: string[]}, // TODO
+    notif_limit: number,
+    notif_web_socket: boolean,
+    app_name: string,
+    favicon_path: string,
+    allow_data: boolean,
+    allow_replay: boolean,
+    allow_inject: boolean,
+}} config */ config => {
 
     function passwordRequired() {
-        if (!BASIC_AUTH_PASSWD) return '';
+        if (!config.basic_auth_passwd) return '';
         return passwordRequired._credentials
             || (passwordRequired._credentials = btoa(`:${prompt("babasdfbsa")}`));
     }
     passwordRequired._credentials = null;
 
-    if (APP_NAME.length)
-        document.title = `${APP_NAME} - ${document.title}`;
+    if (config.app_name.length)
+        document.title = `${config.app_name} - ${document.title}`;
 
     /** @param {string} txt */
     function stableRandomColor(txt) {
@@ -28,13 +33,11 @@
      * @param {RequestInfo | URL} input
      * @param {RequestInit | null | undefined} init
      */
-    async function cacheFetchJSON(input, init) {
+    function cacheFetchJSON(input, init) {
         const cacheKey = 'string' !== typeof input && 'url' in input ? input.url : '' + input;
         const has = cacheFetchJSON.cache.get(cacheKey);
-        if (has) return has;
-        const r = await fetch(input, init).then(r => r.json())
-        cacheFetchJSON.cache.set(r);
-        return r;
+        if (has) return new Promise(res => res(has));
+        return fetch(input, init).then(r => r.json()).then(r => (cacheFetchJSON.cache.set(r), r));
     }
     cacheFetchJSON.cache = new Map;
 
@@ -49,7 +52,7 @@
         /** @type {HTMLInputElement} */ min_date;
         /** @type {HTMLInputElement} */ max_date;
         /** @type {HTMLDivElement} */ list;
-        /** @type {WebSocket} */ socket;
+        /** @type {WebSocket?} */ socket = null;
 
         constructor() {
             super();
@@ -61,38 +64,30 @@
             this.max_date = this.shadowRoot.getElementById('max-date');
             this.list = this.shadowRoot.getElementById('list');
 
-            this.socket = new WebSocket(`${'https:' === location.protocol ? 'wss:' : 'ws:'}//${location.host}${SUBPATH}/-/notif`);
-            const hold_notifs_until_old_fetched = [];
-            this.socket.onopen = _ => this._attempts = 0;
-            this.socket.onclose = e => 1000 === e.code || this.socketReconnect(e.code);
-            this.socket.onerror = e => console.error(e);
-            this.socket.onmessage = e => hold_notifs_until_old_fetched.push(JSON.parse(e.data));
-
-            const now = Date.now() / 1000;
-            fetch(`-/api/events?min_ts=${now - QUERY_DEFAULT_BACKRANGE}&max_ts=${now}`)
-                .then(r => r.json())
-                .then(/** @param {{[id: string]: any[]}} r */ r => {
-                    const push = this.pushNotif.bind(this);
-                    Object
-                        .entries(r)
-                        .flatMap(([id, runs]) => runs.map(run => ({ id, ...run })))
-                        .sort((a, b) => a.ts - b.ts)
-                        .forEach(push);
-                    hold_notifs_until_old_fetched.forEach(push);
-                    hold_notifs_until_old_fetched.length = 0;
-                    this.socket.onmessage = e => push(JSON.parse(e.data));
-                });
+            if (config.notif_web_socket) {
+                this.socket = new WebSocket(`${'https:' === location.protocol ? 'wss:' : 'ws:'}//${location.host}${config.subpath}/-/notif`);
+                this.socket.onopen = _ => this._attempts = 0;
+                this.socket.onclose = e => 1000 === e.code || this.socketReconnect(e.code);
+                this.socket.onerror = e => console.error(e);
+                this.socket.onmessage = e => this.pushNotif(JSON.parse(e.data));
+            }
 
             this.tags.onchange = _ => {
-                for (const it of this.list.children)
-                    it.style.display = this._activeFilter(it.notif) ? '' : 'none';
+                let count = 0;
+                for (const it of this.list.children) {
+                    it.style.display = count < config.notif_limit && this._activeFilter(it.notif) ? '' : 'none';
+                    count+= !it.style.display;
+                }
+                if (count < config.notif_limit) this.forceSearch()
             };
             this.force_search.onclick = this.forceSearch.bind(this);
+
+            setTimeout(this.forceSearch.bind(this), 1);
         }
 
         _attempts = 0;
         socketReconnect() {
-            if (this._attempts++ < 5) {
+            if (this.socket && this._attempts++ < 5) {
                 console.warn("ws dc, re in 10s: " + this._attempts);
                 setTimeout(() => {
                     const niw = new WebSocket(this.socket.url);
@@ -100,6 +95,7 @@
                     niw.onclose = this.socket.onclose;
                     niw.onerror = this.socket.onerror;
                     niw.onmessage = this.socket.onmessage;
+                    // TODO: we may have missed some notifs while dc...
                     this.socket.onopen = this.socket.onclose = this.socket.onerror = this.socket.onmessage = null;
                     this.socket = niw;
                 }, 10000);
@@ -123,21 +119,35 @@
             const it = document.createElement(NotifListItemCE.tag);
             it.setNotif({ id, runid, date: new Date(ts * 1000), tags });
             it.style.display = this._activeFilter(it.notif) ? '' : 'none';
-            this.list.prepend(it);
-            if (NOTIF_LIMIT < this.list.childElementCount)
-                this.list.lastElementChild.remove();
+            // sort insert by date
+            /** @type {NotifListItemCE} */
+            let before = this.list.firstElementChild;
+            while (before && it.notif.date <= before.notif.date) {
+                // deduplicate
+                if (it.notif.runid == before.notif.runid) return;
+                before = before.nextElementSibling;
+            }
+            this.list.insertBefore(it, before);
+            let visible = this.list.childElementCount - this.list.querySelectorAll('notif-list-item[style*=display]').length;
+            // reached limit: remove 1 visible and all hidden after it
+            if (config.notif_limit < visible) {
+                while (this.list.lastElementChild && this.list.lastElementChild.style.display)
+                    this.list.lastElementChild.remove();
+                this.list.lastElementChild && this.list.lastElementChild.remove();
+            }
         }
 
         forceSearch() {
-            const url = new URL(`${location.origin}${SUBPATH}/-/api/events`);
+            const url = new URL(`${location.origin}${config.subpath}/-/api/events`);
             const now = Date.now() / 1000;
-            url.searchParams.append('min_ts', this.min_date.valueAsDate / 1000 || now - QUERY_DEFAULT_BACKRANGE);
+            url.searchParams.append('min_ts', this.min_date.valueAsDate / 1000 || now - config.query_default_backrange);
             url.searchParams.append('max_ts', this.max_date.valueAsDate / 1000 || now);
             for (const tag of this.tags.current_tags) if ('-' != tag[0]) url.searchParams.append('any_tag', tag);
-
-            fetch(url)
-                .then(r => r.json())
-                .then(r => console.dir(r)); // TODO
+            fetch(url).then(r => r.json()).then(/** @param {{[id: string]: any[]}} list */ list => Object
+                .entries(list)
+                .flatMap(([id, runs]) => runs.map(run => ({ id, ...run })))
+                .sort((a, b) => a.ts - b.ts)
+                .forEach(this.pushNotif.bind(this)));
         }
     }
 
@@ -172,8 +182,8 @@
 
         /** @type {HTMLInputElement} */ text;
         /** @type {HTMLDataListElement} */ datalist;
-        /** @type {Set<string>} */ current_tags = new Set;
-        /** @type {number} */ current_has_positive_tags = 0;
+        /** @type {Set<string>} */ current_tags = new Set(config.initial_search_tags.any);
+        /** @type {number} */ current_has_positive_tags = config.initial_search_tags.any.reduce((n, tag) => n + ('-' != tag[0]), 0);
         /** @type {Set<string>} */ all_known_tags = new Set;
 
         constructor() {
@@ -182,6 +192,12 @@
 
             this.text = this.shadowRoot.getElementById('text');
             this.datalist = this.shadowRoot.getElementById('known-list');
+
+            for (const tag of this.current_tags) {
+                const pill = document.createElement(TagPillCE.tag);
+                pill.setTag(tag);
+                this.text.before(pill);
+            }
 
             this.text.onfocus = _ => fetch('-/api/tags')
                 .then(r => r.json())
@@ -195,6 +211,15 @@
             this.text.onkeydown = e => {
                 if ('Backspace' === e.key && !this.text.value.length && this.current_tags.size)
                     this.deleteTag(this.text.previousElementSibling.tag);
+                if ('Tab' === e.key && this.text.value.length) {
+                    e.preventDefault();
+                    for (const tag of this.all_known_tags)
+                        if (tag.startsWith(this.text.value)) {
+                            this.addTag(tag);
+                            this.text.value = "";
+                            break;
+                        }
+                }
             };
             this.text.oninput = _ => this.text.style.width = this.text.value.length + 'ch';
         }
@@ -320,7 +345,7 @@
         }
 
         remove() {
-            this.source.classList.remove('selected');
+            if (this.source) this.source.classList.remove('selected');
             super.remove();
         }
 
@@ -328,8 +353,9 @@
         _fetchData() {
             const pontoggle = this.data.ontoggle;
             this.data.ontoggle = null;
-            cacheFetchJSON(
-                `${SUBPATH}/-/api/data?runid=${this.source.notif.runid}`,
+            if (!config.allow_data) this.data.appendChild(document.createElement('details')).textContent = 'no';
+            else cacheFetchJSON(
+                `${config.subpath}/-/api/data?runid=${this.source.notif.runid}`,
                 { headers: { 'Authorization': `Basic ${passwordRequired()}` } })
                 .then(({ data }) => data
                     .forEach(({ key, ts, data }) => {
@@ -375,9 +401,10 @@
 
     // XXX: slap-meta
     onkeydown = e => {
-        if (e.ctrlKey && 'k' === e.key) {
+        if (e.ctrlKey && 'k' === e.key || '/' === e.key) {
             e.preventDefault();
             document.body.firstElementChild.shadowRoot.getElementById('tags').shadowRoot.getElementById('text').focus();
         }
     };
-};
+
+}); };

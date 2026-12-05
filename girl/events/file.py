@@ -1,88 +1,28 @@
+from __future__ import annotations
+
 import asyncio
-import json
 from collections import defaultdict
 from collections.abc import Awaitable
 from fnmatch import fnmatch
 from logging import getLogger
 from pathlib import Path as StdPath
 from pathlib import PurePath
-from typing import Callable
-from typing import TypeVar
+from typing import TYPE_CHECKING
+from typing import override
 
 from asyncinotify import Inotify
 from asyncinotify import Mask
 from asyncinotify import Watch
 
-from .. import app
-from ..world import World
-from .base import Base
-from .base import Handler
+if TYPE_CHECKING:  # pragma: no cover
+    from ..app import App
+
+from .. import world
+from ..proxy import file
+from .base import AlreadyObservedError
+from .base import EventsBase
 
 _logger = getLogger(__name__)
-
-
-# pathlib being still trash in py 3.11, see https://stackoverflow.com/a/61689743
-class Path(type(StdPath())):
-    """Wrapper class around :class:`pathlib.Path`.
-
-    This is the class used by :attr:`World.file`
-    (:class:`_WorldFileProxy`). It is preferable not to construct one
-    outside library code, use :meth:`_WorldFileProxy.__call__` instead
-    (see :attr:`World.file`).
-
-    It extends a tiny bit on its base class (eg. :meth:`read_json`)
-    sometimes in an incompatible way (eg. params of :meth:`read_text`).
-
-    Mostly, interactions with the file system through this class are
-    tracked in the sense that the transiting bytes are stored (as
-    a world interaction). Only the following accesses are tracked,
-    and only when the object is associated with a :class:`World`:
-
-    - :meth:`read_bytes`
-    - :meth:`read_text`
-    - :meth:`read_json`
-
-    These ones can be intercepted (eg. at replay):
-
-    - :meth:`write_bytes`
-    - :meth:`write_text`
-    - :meth:`write_json`
-    """
-
-    __slots__ = ()
-    # this not an actual instance attribute: _WorldFileProxy creates its own
-    # subclass with a class-static attribute _world (hence not in __slots__)
-    _world: World | None = None
-
-    def read_bytes(self):
-        if self._world and self._world._pacifier and not self._world._pacifier.is_new:
-            return self._world.app.store.load(self._world, str(self.resolve()))
-
-        data = super().read_bytes()
-        if self._world:
-            self._world.app.store.store(self._world, str(self.resolve()), data)
-        return data
-
-    def write_bytes(self, data: bytes):
-        if self._world and self._world._pacifier:
-            self._world._pacifier.performing(self._world, Path.write_bytes, self, data)
-            return
-
-        super().write_bytes(data)
-
-    def read_text(self):
-        return self.read_bytes().decode()
-
-    def write_text(self, data: str):
-        self.write_bytes(data.encode())
-
-    def read_json(self):
-        """Open the file in text mode, load it, and close the file."""
-        return json.loads(self.read_text())
-
-    def write_json(self, data: object):
-        """Open the file in write mode, dump to it, and close the file."""
-        self.write_text(json.dumps(data))
 
 
 # - Having only CREATE can/will trigger too early (not done writing yet).
@@ -91,31 +31,32 @@ class Path(type(StdPath())):
 # So we have both but we test for file type; only regular files call handler
 # on CLOSE_WRITE, other (in fifo/socket/symlink/dir/dev..) on CREATE.
 _MASK = Mask.CREATE | Mask.CLOSE_WRITE | Mask.EXCL_UNLINK | Mask.ONLYDIR
-_PatAndId = tuple[str, str]
+type _PatAndId_ = tuple[str, str]
 
-FileHandler = Callable[[World, Path], Awaitable[None]]
-_FileHandler_ = TypeVar("_FileHandler_", bound=FileHandler)
+Path = file._ProxyPath
 
 
-class EventsFile(Base):
+class EventsFile(EventsBase[Awaitable[None], Path]):
     """Event engine watching files."""
 
-    def __init__(self, app: "app.App"):
+    def __init__(self, app: App):
         self._app = app
-        self._handlers = dict[str, Handler[FileHandler]]()
+        self._handlers = dict[str, EventsFile.Handler_]()
 
         self._inotify: Inotify | None = None
-        self._watched = defaultdict[Watch, list[_PatAndId]](list)
+        self._watched = defaultdict[Watch, list[_PatAndId_]](list)
 
+    @override
     def summary(self):
         txt = ""
         watch = list = None
         for watch, list in self._watched.items():
             txt += f"Watching {watch.path}:\n"
             for pat, id in list:
-                txt += f"    {pat} {self._handlers[id].fn}\n"
+                txt += f"    {pat} {self._handlers[id]}\n"
         return txt
 
+    @override
     def event(self, dirname: str | PurePath, fileglob: str):
         """Register a function to be called when a file changes.
 
@@ -124,18 +65,22 @@ class EventsFile(Base):
 
         So as to work with fifos/sockets, these nodes cause trigger
         when created (:attr:`asyncinotify.Mask.CREATE`).
+
+        When multiples handlers are registered in a way that they
+        trigger for a same file, they will be started in an unspecified
+        order and execute asynchronously.
         """
-        # need to hackishly elevate to path just to resolve and test is_dir
-        dirname = StdPath(dirname).resolve()
+        # need to hackishly elevate to path just to absolute and test is_dir
+        dirname = StdPath(dirname).absolute()
         if not dirname.is_dir():
             raise NotADirectoryError(dirname)
         dirname = PurePath(dirname)
 
         id = f"{dirname}/{fileglob}"
 
-        def adder(fn: _FileHandler_):
+        def adder[F: EventsFile.Handler_](fn: F) -> F:
             if id in self._handlers:
-                raise ValueError("event already observed")
+                raise AlreadyObservedError(__class__, id)
 
             if self._inotify is None:
                 self._inotify = Inotify()
@@ -143,31 +88,33 @@ class EventsFile(Base):
             search = (watch for watch in self._watched if dirname == watch.path)
             watch = next(search, None) or self._inotify.add_watch(dirname, _MASK)
             self._watched[watch].append((fileglob, id))
-            self._handlers[id] = Handler(id, fn, EventsFile._fake)
+            self._handlers[id] = fn
             return fn
 
         return adder
 
+    @override
     def handlers(self):
         return set(self._handlers)
 
+    @override
     def handler(self, id: str):
         return self._handlers[id]
 
-    @staticmethod
-    async def _fake(world: World, payload: bytes | None, fn: FileHandler):
-        if payload is None:
-            payload = world.app.store.load(world, "*path*")
-        path = Path(payload.decode())
-        path._world = world
-        await fn(world, path)
+    @override
+    def args_from_store(self, world: world.World):
+        return world, world.file(world.app.store.load(world, "*path*").decode())
 
-    async def _task_make(self, id: str, fn: FileHandler, path: str):
-        async with World(self._app, id, None) as world:
-            _logger.debug(f"File event with {world!r}")
-            pathh = world.file(path).resolve()
-            world.app.store.store(world, "*path*", bytes(pathh))
-            await fn(world, pathh)
+    @override
+    def args_from_data(self, world: world.World, path: str | PurePath):
+        return world, world.file(path)
+
+    async def _task_make(self, id: str, fn: EventsFile.Handler_, path: StdPath):
+        async with world.World(self._app, id) as w:
+            _logger.debug(f"File event with {w!r}")
+            pathh = w.file(path.absolute())
+            w.app.store.store(w, "*path*", bytes(pathh))
+            await fn(w, pathh)
 
     def _task_done(self, task: asyncio.Task[None]):
         self._running.remove(task)
@@ -191,7 +138,7 @@ class EventsFile(Base):
             for watch, list in self._watched.items():
                 _logger.info(f"Watching {watch.path}:")
                 for pat, id in list:
-                    _logger.info(f"    {pat} {self._handlers[id].fn}")
+                    _logger.info(f"    {pat} {self._handlers[id]}")
             del watch, list
 
             async for event in self._inotify:
@@ -203,18 +150,14 @@ class EventsFile(Base):
                     _logger.debug(f"Skipping {event.path} because {repr(event.mask)}")
                     continue
 
-                search = (
-                    (id, self._handlers[id].fn)
-                    for pat, id in self._watched[event.watch]
-                    if fnmatch(str(event.name), pat)
-                )
-                found = next(search, None)
-                if not found:
-                    continue
-
-                task = asyncio.create_task(self._task_make(*found, str(event.path)))
-                self._running.add(task)
-                task.add_done_callback(self._task_done)
+                # there could be multiple handlers matching
+                # (eg './a.*' and './*.b' for './a.b')
+                for pat, id in self._watched[event.watch]:
+                    if fnmatch(str(event.name), pat):
+                        fn = self._handlers[id]
+                        task = asyncio.create_task(self._task_make(id, fn, event.path))
+                        self._running.add(task)
+                        task.add_done_callback(self._task_done)
 
         except (KeyboardInterrupt, asyncio.CancelledError):
             pass
@@ -223,9 +166,12 @@ class EventsFile(Base):
             await asyncio.gather(*(t for t in self._running if t.cancel()))
             self._inotify.close()
 
+    @override
     async def __aenter__(self):
         self._task = asyncio.create_task(self._loop())
+        return self
 
+    @override
     async def __aexit__(self, *_):
         self._task.cancel()
         await self._task

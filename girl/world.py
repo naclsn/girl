@@ -1,47 +1,20 @@
-import json
+from __future__ import annotations
+
 from logging import getLogger
-from pathlib import PurePath
 from traceback import format_exception
 from types import TracebackType
-from typing import Callable
-from typing import Concatenate
-from typing import ParamSpec
-from typing import Protocol
-from typing import TypeVar
+from typing import TYPE_CHECKING
+from typing import override
 
-import aiohttp
 from coolname import generate_slug
 
-from . import app
+if TYPE_CHECKING:  # pragma: no cover
+    from .app import App
+
+from .proxy import file
+from .proxy import web
 
 _logger = getLogger(__name__)
-
-
-class PacifierLike(Protocol):
-    """TODO"""
-
-    @property
-    def is_new(self) -> bool:
-        """ """
-        ...
-
-    def storing(self, world: "World", key: str, ts: float, data: bytes):
-        """ """
-        ...
-
-    def loading(self, world: "World", key: str, ts: float, data: bytes) -> bytes:
-        """ """
-        ...
-
-    def performing(
-        self,
-        world: "World",
-        fn: Callable[..., object],
-        *args: ...,
-        **kwargs: ...,
-    ) -> ...:
-        """if returns None then call site gets to decide on sane default"""
-        ...
 
 
 class World:
@@ -54,47 +27,69 @@ class World:
     the whole run can be inspected or even replayed exactly as it was
     at the time (regardless of external system changes).
 
+    It also acts as a context manager which:
+
+    - prepares/signals the store backend for a new or not new run
+    - intercepts ``*exception*`` if appropriate (it is still raised)
+
     An instance of :class:`World` is automatically constructed and
     handed to handlers for actual events. However, it may also be
-    constructed manually when needed. For example to replay a run
-    (see also :meth:`girl.events.Handler.fake`)::
+    constructed manually when needed::
 
-        id = 'GET /hi/{name}'  # @app.web.event('GET', '/hi/{name}')
-        runid = 'some-prior-run'  # maybe with app.store.listruns
-        async with World(app, id, TODO, runid=runid) as world:
-            await handler.fake(world)  # note: no crafted payload
+        # eg. @app.web.event('localhost:8080', 'GET', '/hi/{name}')
+        id = 'localhost:8080 GET /hi/{name}'
+        fn = app.web.handler(id)
 
-    For the meaning and use of the ``pacifier`` parameter, see
-    :class:`PacifierLike`. It correspond to the protocol that the
-    argument must implement.
+        # replay a run
+        async with World(app, id, runid='some-prior-run') as world:
+            await fn(*app.web.args_from_store(world))
+
+        # fake an event
+        async with World(app, id) as world:
+            await fn(*app.web.args_from_data(world, *...))
+
+    The proxy classes default to the storing variants unless
+    ``runid`` is provided in which case they default to the
+    loading ones.
     """
 
-    __slots__ = ("app", "id", "runid", "_pacifier", "web", "file")
+    __slots__ = ("app", "id", "runid", "is_new", "web", "file")
 
     def __init__(
         self,
-        app: "app.App",
+        app: App,
         id: str,
-        pacifier: PacifierLike | None,
         *,
         runid: str | None = None,
+        file_class: type[file.FileProxy] | None = None,
+        web_class: type[web.WebProxy] | None = None,
     ):
         self.app = app
 
         self.id = id
         self.runid = runid or generate_slug(app.settings.get("slug_pattern"))
-        self._pacifier = pacifier
 
-        self.file = _WorldFileProxy(self)
+        self.is_new = runid is None
+        """if `runid` is not given, then it is a 'new run'
+        (will store, won't load)"""
+        if self.is_new:
+            file_class = file_class or file.StoringFileProxy
+            web_class = web_class or web.StoringWebProxy
+        else:
+            file_class = file_class or file.LoadingFileProxy
+            web_class = web_class or web.LoadingWebProxy
+
+        self.file: file.FileProxy = file_class(self)
         """Proxies file system related accesses."""
-        self.web = _WorldWebProxy(self)
+        self.web: web.WebProxy = web_class(self)
         """Proxies web HTTP related accesses."""
 
     async def __aenter__(self):
         """Prepare run.
 
-        See also :meth:`girl.store.Store.beginrun`.
+        See also :meth:`girl.store.base.Store.beginrun`.
         """
+        _logger.info(f"enter {self!r}")
         await self.app.store.beginrun(self)
         return self
 
@@ -109,14 +104,15 @@ class World:
         Tags are of course only added if the run is "real" (eg. not
         replaying a prior run).
         """
-        if not self._pacifier:
-            max = self.app.settings.get("tag_max_len", 40)
-            for tag in tags:
-                # 32 is ord(' '); all char before that are illegal -- see ascii(7)
-                if len(tag) < max and all(32 <= ord(c) for c in tag):
-                    self.app.store.tagrun(self, tag)
-                else:
-                    _logger.warning(f"ignored illegal tag: {tag!r} in {self!r}")
+        if not self.is_new:
+            return
+        max = self.app.settings.get("tag_max_len", 40)
+        for tag in tags:
+            # 32 is ord(' '); all char before that are illegal -- see ascii(7)
+            if len(tag) < max and all(32 <= ord(c) for c in tag):
+                self.app.store.tagrun(self, tag)
+            else:
+                _logger.warning(f"ignored illegal tag: {tag!r} in {self!r}")
 
     async def __aexit__(
         self,
@@ -126,149 +122,25 @@ class World:
     ):
         """Finalize run.
 
-        See also :meth:`girl.store.Store.finishrun`.
+        See also :meth:`girl.store.base.Store.finishrun`.
 
         If the run was interrupted by an exception, the trace is stored
         as part of the run under the key ``*exception*``.
         """
-        if self.web._inner is not None:
-            await self.web._inner.close()
+        await self.file.close()
+        await self.web.close()
 
-        if exc_value is not None:
+        if exc_value is not None and self.is_new:
             trace = "".join(format_exception(exc_value)).encode()
             self.app.store.store(self, "*exception*", trace)
             self.tag("exception", type(exc_value).__name__)
 
         await self.app.store.finishrun(self)
+        _logger.info(f"exit {self!r}")
 
+    @override
     def __repr__(self):
-        return f"<world {self.id!r} {self.runid!r}>"
+        return f"<world.World {self.id!r} {self.runid!r}>"
 
 
-_Params_ = ParamSpec("_Params_")
-_RetInner_ = TypeVar("_RetInner_")
-_RetProxy_ = TypeVar("_RetProxy_")
-_SelfInner_ = TypeVar("_SelfInner_")
-_SelfProxy_ = TypeVar("_SelfProxy_")
-
-
-def _proxies(
-    _proxied: Callable[Concatenate[_SelfInner_, _Params_], _RetInner_],
-) -> Callable[
-    [Callable[Concatenate[_SelfProxy_, _Params_], _RetProxy_]],
-    Callable[Concatenate[_SelfProxy_, _Params_], _RetProxy_],
-]:
-    """Used internally to carry a method's signature from one class to
-    a corresponding method on a proxy class."""
-    return lambda proxy: proxy
-
-
-class _WorldWebProxy:
-    """Proxies web HTTP related accesses (see :class:`World`).
-
-    The underlying :class:`aiohttp.ClientSession` can be configured
-    through :attr:`app.App.settings`. For example, this may be
-    reasonable::
-
-        app = App(
-            ...,
-            {
-                ...,
-                "world_web": {"raise_for_status": True},
-            },
-        )
-
-    A single session is constructed lazily so as to not add overhead
-    to runs not needing web access.
-    """
-
-    __slots__ = ("_world", "_inner")
-
-    def __init__(self, world: World):
-        self._world = world
-        self._inner = None
-
-    def _sess(self):
-        """Directly retrieve the :class:`aiohttp.ClientSession`.
-
-        This should normally not be necessary outside library code.
-        """
-        if self._inner is None:
-            se = self._world.app.settings.get("world_web") or {}
-            self._inner = aiohttp.ClientSession(**se)
-        return self._inner
-
-    @_proxies(aiohttp.ClientSession.request)
-    async def request(self, method: ..., url: ..., **kwargs: ...):
-        """Makes a simple untracked request and discard the result.
-
-        This can be preferable for PUT/PATCH/.. when there is no need
-        to store the result for later inspection/replay.
-        """
-        if self._world._pacifier:
-            await self._world._pacifier.performing(
-                self._world,
-                self.request,
-                method,
-                url,
-                **kwargs,
-            )
-        else:
-            (await self._sess().request(method, url, **kwargs)).close()
-
-    @_proxies(aiohttp.ClientSession.request)
-    async def request_bytes(self, method: ..., url: ..., **kwargs: ...) -> bytes:
-        """Send an HTTP request, receive the result as bytes."""
-        if self._world._pacifier:
-            data = await self._world._pacifier.performing(
-                self._world,
-                self.request_bytes,
-                method,
-                url,
-                **kwargs,
-            )
-            return b"" if data is None else await data
-
-        # store url and params early (before the actual request)
-        # so that it's in run data even if it raises
-        params = json.dumps(kwargs).encode()
-        self._world.app.store.store(self._world, f"{method} {url} *params*", params)
-
-        async with self._sess().request(method, url, **kwargs) as r:
-            data = await r.read()
-        self._world.app.store.store(self._world, f"{method} {url}", data)
-        return data
-
-    @_proxies(aiohttp.ClientSession.request)
-    async def request_text(self, method: ..., url: ..., **kwargs: ...):
-        """Send an HTTP request, decode the result as text."""
-        return (await self.request_bytes(method, url, **kwargs)).decode()
-
-    @_proxies(aiohttp.ClientSession.request)
-    async def request_json(self, method: ..., url: ..., **kwargs: ...):
-        """Send an HTTP request, load the result as JSON."""
-        return json.loads(await self.request_text(method, url, **kwargs))
-
-
-class _WorldFileProxy:
-    """Proxies file system related accesses (see :class:`World`).
-
-    Internally uses :class:`file.Path`, see :meth:`__call__` for
-    constructing one.
-    """
-
-    __slots__ = ("_world", "RunPath")
-
-    def __init__(self, world: World):
-        from .events import file  # circular import...
-
-        self._world = world
-        self.RunPath = type("RunPath", (file.Path,), {"_world": self._world})
-
-    def __call__(self, *path_bits: str | PurePath):
-        """Make a :class:`file.Path` associated with the run's world.
-
-        Reads through the returned object will be properly tracked for
-        future inspections or replays.
-        """
-        return self.RunPath(*path_bits)
+# TODO: wacache

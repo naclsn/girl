@@ -1,86 +1,51 @@
+from __future__ import annotations
+
 from abc import ABC
 from abc import abstractmethod
-from collections.abc import Awaitable
+from collections.abc import Callable
 from types import TracebackType
-from typing import Callable
-from typing import Generic
-from typing import TypeVar
+from typing import TYPE_CHECKING
+from typing import Self
 
-from ..world import World
-
-_Fn_ = TypeVar("_Fn_", bound=Callable[..., object])
+if TYPE_CHECKING:  # pragma: no cover
+    from ..world import World
 
 
-def _reload_guard(
-    id: str,
-) -> Callable[[Callable[[_Fn_], _Fn_]], Callable[[_Fn_], _Fn_]]:
-    """idea: only call function if not reloading or reloading this TODO"""
-    if True or id is ladida:
-        return lambda adder: adder
-    return lambda adder: lambda fn: fn
-
-
-class Handler(Generic[_Fn_]):
-    """Wraps a handling function.
-
-    Not meant to be constructed manually outside library library.
-
-    The original function can be accessed with :attr:`fn`.
-    """
-    __slots__ = ("id", "fn", "_fake")
-
-    def __init__(
-        self,
-        id: str,
-        fn: _Fn_,
-        fake: Callable[[World, bytes | None, _Fn_], Awaitable[object]],
-    ):
+class AlreadyObservedError[R, *P](Exception):
+    def __init__(self, events: type[EventsBase[R, *P]], id: str):
+        super().__init__()
+        self.events = events
         self.id = id
-        self.fn = fn
-        """The original underlying function."""
-        self._fake = fake
-
-    async def fake(self, world: World, payload: bytes | None = None):
-        """Trigger a "fake" run.
-
-        Meant to be called with either a world with an existing runid
-        (to replay the same event) or with a crafted payload (for
-        a made-up run).
-
-        :meth:`fake` is pimpl fulfilled by the event engine this handler
-        is registered to. Calling it will effectively make a run::
-
-            async with World(app, id, ...) as world:
-                await handler.fake(world, payload)
-
-        See :class:`World` for manually constructing one, and the
-        ``pacifier`` argument.
-        """
-        return await self._fake(world, payload, self.fn)
 
 
-class Base(ABC):
+class EventsBase[R, *P](ABC):
     """The base class for an event engine.
 
     An event engine integrates into the life-cycle of its controlling
-    :class:`girl.App` in the following broad way:
+    :class:`girl.app.App` in the following broad way:
 
-    - @ :meth:`event` is used to register handlers (:class:`Handler`);
+    - @ :meth:`event` is used to register handlers function;
     - the engine is started;
     - event received are dispatched to handlers;
     - the engine is stopped.
     """
+
+    type Handler_ = Callable[[World, *P], R]
 
     @abstractmethod
     def summary(self) -> str:
         """Mostly free-form summary."""
 
     @abstractmethod
-    def event(self, *a: ..., **ka: ...) -> Callable[[_Fn_], _Fn_]:
-        """Register an event handler.
+    def event(self, *a: ..., **ka: ...) -> Callable[[Handler_], Handler_]:
+        """Register an event handler, may be used as a decorator.
 
-        May be used as a decorator. Ideally this very method signature
-        is overridden by the implementation.
+        Event may be unique in some criteria: for example two web
+        handlers cannot be registers for a same exact endpoint
+        (host+path pair). If such duplication happens, :meth:`event`
+        must raise :class:`AlreadyObservedError`.
+
+        :raises AlreadyObservedError: already observed.
         """
 
     @abstractmethod
@@ -88,14 +53,19 @@ class Base(ABC):
         """List the ids of registered handlers."""
 
     @abstractmethod
-    def handler(self, id: str) -> Handler[_Fn_]:
-        """Retrieve a handler by its id.
-
-        The underlying original function is at :attr:`Handler.fn`.
-        """
+    def handler(self, id: str) -> Handler_:
+        """Retrieve a handler function by id."""
 
     @abstractmethod
-    async def __aenter__(self):
+    def args_from_store(self, world: World) -> tuple[World, *P]:
+        """Make args that can be passed to a handler function."""
+
+    @abstractmethod
+    def args_from_data(self, world: World, *a: ..., **ka: ...) -> tuple[World, *P]:
+        """Make args that can be passed to a handler function."""
+
+    @abstractmethod
+    async def __aenter__(self) -> Self:
         """Called to start the engine.
 
         Prepare, setup and start anything the engine needs.
