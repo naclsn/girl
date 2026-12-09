@@ -161,6 +161,8 @@ async def test_web_afs(meme: App):
 @mark.asyncio
 async def test_web_afd(meme: App):
     async with World(meme, "id") as world:
-        reworld, req = meme.web.args_from_data(world, "GET", "/hi", body=b"+")
+        reworld, req = meme.web.args_from_data(
+            world, "GET", "localhost:80", "/hi", body=b"+"
+        )
         assert reworld is world
         assert req.text == "+"

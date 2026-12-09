@@ -220,6 +220,9 @@ class EventsWeb(EventsBase[_Ret_, Request]):
         socket. Otherwise ``bind`` is interpreted as a file path for a
         Unix domain socket.
 
+        (TODO: test using eg ``0.0.0.0`` or ``localhost``
+        and in :meth:`match_info` too)
+
         ``method`` can be the special value ``"*"`` in which case the
         handler will receive requests for any http method.
 
@@ -298,20 +301,54 @@ class EventsWeb(EventsBase[_Ret_, Request]):
     def args_from_store(self, world: world.World):
         return world, Request._from_storage(world)
 
+    def match_info(self, bind: str | PurePath, rel_url: str | URL):
+        """Return the match info dict for the URL.
+
+        ``bind`` is handled the same way as for :meth:`event`.
+
+        Returns ``None`` when either:
+
+        - the site indicated by ``bind`` does not exist;
+        - the site does not have any match for the URL path.
+        """
+        if isinstance(bind, str) and ":" in bind:
+            host, _, port = bind.partition(":")
+            bindd = ("127.0.0.1" if "localhost" == host else host, int(port))
+        else:
+            bindd = PurePath(StdPath(bind).absolute())
+
+        app = self._apps.get(bindd)
+        if app is None:
+            return None
+        url_part = rel_url.path_safe if isinstance(rel_url, URL) else rel_url
+
+        # most of this logic was extracted from UrlDispatcher
+        # (3.14.5 i believe) except we don't need more than this
+        # it is ofc significantly worse in many ways
+        while url_part:
+            for res in app.router.resources():
+                assert isinstance(res, web.Resource)
+                match_info = res._match(url_part)
+                if match_info is not None:
+                    return match_info
+            if url_part == "/":
+                break
+            url_part = url_part.rpartition("/")[0] or "/"
+
     @override
     def args_from_data(
         self,
         world: world.World,
         method: MethodStr_,
-        rel_url: str,
+        bind: str | PurePath,
+        rel_url: str | URL,
         /,
         *,
-        # XXX: could be obtained from rel_url+world.id
-        #      through proper aiohttp machinery TODO
-        match_info: dict[str, str] | None = None,
         headers: dict[str, str] | None = None,
         body: bytes = b"",
     ):
+        assert world.app.web is self  # sanity
+        match_info = self.match_info(bind, rel_url)
         return world, Request(
             world, method, URL(rel_url), match_info or {}, headers or {}, body, None
         )
