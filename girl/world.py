@@ -11,6 +11,7 @@ from coolname import generate_slug
 if TYPE_CHECKING:  # pragma: no cover
     from .app import App
 
+from .proxy import ext
 from .proxy import file
 from .proxy import web
 
@@ -53,7 +54,7 @@ class World:
     loading ones.
     """
 
-    __slots__ = ("app", "id", "runid", "is_new", "web", "file")
+    __slots__ = ("app", "id", "runid", "is_new", "ext", "file", "web")
 
     def __init__(
         self,
@@ -61,6 +62,7 @@ class World:
         id: str,
         *,
         runid: str | None = None,
+        ext_class: type[ext.ExtProxy] | None = None,
         file_class: type[file.FileProxy] | None = None,
         web_class: type[web.WebProxy] | None = None,
     ):
@@ -73,12 +75,16 @@ class World:
         """if `runid` is not given, then it is a 'new run'
         (will store, won't load)"""
         if self.is_new:
+            ext_class = ext_class or ext.StoringExtProxy
             file_class = file_class or file.StoringFileProxy
             web_class = web_class or web.StoringWebProxy
         else:
+            ext_class = ext_class or ext.LoadingExtProxy
             file_class = file_class or file.LoadingFileProxy
             web_class = web_class or web.LoadingWebProxy
 
+        self.ext: ext.ExtProxy = ext_class(self)
+        """Proxies arbitrary external accesses."""
         self.file: file.FileProxy = file_class(self)
         """Proxies file system related accesses."""
         self.web: web.WebProxy = web_class(self)
@@ -127,6 +133,7 @@ class World:
         If the run was interrupted by an exception, the trace is stored
         as part of the run under the key ``*exception*``.
         """
+        await self.ext.close()
         await self.file.close()
         await self.web.close()
 
@@ -141,6 +148,3 @@ class World:
     @override
     def __repr__(self):
         return f"<world.World {self.id!r} {self.runid!r}>"
-
-
-# TODO: wacache

@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-from collections.abc import Container
 from collections.abc import Iterable
 from logging import getLogger
 from pathlib import PurePath
@@ -103,10 +102,7 @@ class Shell:
         file_glob: str | None = None,
         # if file_path is given, these means will be available;
         # note that only socket is bi-directional of course
-        file_means: Container[Literal["socket", "fifo", "plain"]] = {
-            "socket",
-            "fifo",
-        },  # pyright: ignore[reportCallInDefaultInitializer]
+        file_means: Iterable[Literal["socket", "fifo", "plain"]] = ("socket", "fifo"),
     ):
         every = procs.known_procs()
         allow = set(allow_set)
@@ -120,7 +116,7 @@ class Shell:
         self._procs = (allow - deny) & every
         self._tags = set(tags)
 
-        self._file_means = file_means
+        self._file_means = set(file_means)
         # passing `None` is an undocument retro compatibility hack for convenience
         if app is None:  # pyright: ignore[reportUnnecessaryComparison]
             return  # pyright: ignore[reportUnreachable]

@@ -1,6 +1,9 @@
 """
 tested public apis:
 
+class ExtProxy(ABC):
+    def key(self, conf, f, *a, **ka)
+    async def generic(self, conf, f, *a, **ka)
 class FileProxy
     def read_bytes(self, path)
     def write_bytes(self, path, data)
@@ -36,6 +39,9 @@ from pytest import raises
 from pytest_asyncio import fixture
 
 from girl.app import App
+from girl.proxy.ext import LoadingExtProxy
+from girl.proxy.ext import StoringExtProxy
+from girl.proxy.ext import ext_call
 from girl.proxy.file import LoadingFileProxy
 from girl.proxy.file import StoringFileProxy
 from girl.proxy.file import _ProxyPath
@@ -60,6 +66,7 @@ async def storing_proxies(request: FixtureRequest, meme: App):
     async with World(
         meme,
         "id",
+        ext_class=StoringExtProxy,
         file_class=StoringFileProxy,
         web_class=StoringWebProxy,
     ) as world:
@@ -75,6 +82,7 @@ async def loading_proxies(request: FixtureRequest, meme: App):
         meme,
         "id",
         runid="runid",
+        ext_class=LoadingExtProxy,
         file_class=LoadingFileProxy,
         web_class=LoadingWebProxy,
     ) as world:
@@ -87,6 +95,55 @@ def _fileops[T](*ops: Callable[[_ProxyPath], T]) -> list[Callable[[_ProxyPath], 
 
 def _webops[T](*ops: Callable[[WebProxy], T]) -> list[Callable[[WebProxy], T]]:
     return list(ops)
+
+
+@mark.asyncio
+async def test_storing_ext(storing_proxies: World):
+    called = False
+
+    @ext_call("str")
+    async def get_user_name(world: World, id: str) -> str:
+        _ = world
+        return "".join(reversed(id))
+
+    @ext_call("none")
+    async def set_user_name(world: World, id: str, name: str) -> None:
+        _ = world, id, name
+        nonlocal called
+        called = True
+
+    assert await get_user_name(storing_proxies, "hello") == "olleh"
+    await set_user_name(storing_proxies, "hello", "bonjour")
+    assert called
+
+    # hack but don't use app.store.load bc world.is_new
+    pair = storing_proxies.id, storing_proxies.runid
+    info = storing_proxies.app.store._ongoing[pair].info
+    assert info.data["get_user_name('hello')"][1] == b"olleh"
+    # set_user_name is a 'none' ext_call, it doesn't store
+    assert len(info.data) == 1
+
+
+@mark.asyncio
+async def test_loading_ext(loading_proxies: World):
+    @ext_call("str")
+    async def user_name(world: World, id: str) -> str:
+        _ = world, id
+        assert not "called"
+
+    @ext_call("none")
+    async def set_user_name(world: World, id: str, name: str) -> None:
+        _ = world, id, name
+        assert not "called"
+
+    # hack but don't use app.store.store bc not world.is_new
+    pair = loading_proxies.id, loading_proxies.runid
+    info = loading_proxies.app.store._ongoing[pair].info
+    info.data["user_name('hello')"] = 42.12, b"olleh"
+
+    assert await user_name(loading_proxies, "hello") == "olleh"
+    # essentially a no-op in a loading configuration
+    await set_user_name(loading_proxies, "hello", "bonjour")
 
 
 @mark.parametrize(

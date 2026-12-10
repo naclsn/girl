@@ -1,3 +1,5 @@
+"""Random generic bits and bobs."""
+
 from __future__ import annotations
 
 import asyncio
@@ -5,7 +7,7 @@ from asyncio import Future
 from asyncio import get_event_loop  # for create_future
 from collections.abc import Awaitable
 from collections.abc import Callable
-from collections.abc import Container
+from collections.abc import Iterable
 from functools import wraps
 from logging import getLogger
 from typing import overload
@@ -185,7 +187,7 @@ def acache[R, **P](
 def acache[R, **P](
     *,
     maxsize: int | None = None,
-    ignore_params: Container[int | str] = (),
+    ignore_params: Iterable[int | str] = (),
 ) -> Callable[[Callable[P, Awaitable[R]]], Callable[P, Awaitable[R]]]: ...
 
 
@@ -194,13 +196,13 @@ def acache[R, **P](
     /,
     *,
     maxsize: int | None = None,
-    ignore_params: Container[int | str] = (),
+    ignore_params: Iterable[int | str] = (),
 ) -> ...:
-    """Async cache around an assumed pure function.
+    """Cache around an assumed pure async function.
 
     Async safe, not thread safe (for a given wrapped function).
 
-    Exceptions are also cached.
+    Exceptions are also cached and re-raised.
 
     Arguments to the cached function must be hashable, otherwise
     the result is simply not cached. Parameters may be ignored from
@@ -215,7 +217,7 @@ def acache[R, **P](
     ``f.__wrapped__``.
 
         "Async pure? A pure function should always be sync!"
-        What about an external API call?
+        That'll happen...
     """
 
     def impl(user_function: Callable[P, Awaitable[R]], /):
@@ -226,8 +228,11 @@ def acache[R, **P](
         async def w(*a: P.args, **ka: P.kwargs):
             nonlocal hits, misses
 
-            ar = tuple(v for k, v in enumerate(a) if k not in ignore_params) + tuple(
-                (k, v) for k, v in ka.items() if k not in ignore_params
+            ar = (
+                tuple(v for k, v in enumerate(a) if k not in ignore_params)
+                + tuple((k, v) for k, v in ka.items() if k not in ignore_params)
+                if ignore_params
+                else a + tuple(ka.items())
             )
             try:
                 # when the cache is empty .pop doesn't hash its argument
