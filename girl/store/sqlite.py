@@ -12,6 +12,7 @@ import aiosqlite
 from .base import BackendBase
 from .base import RunInfoFull
 from .base import RunInfoPartial
+from .base import SearchTagSets
 
 
 class BackendSqlite(BackendBase):
@@ -171,32 +172,26 @@ class BackendSqlite(BackendBase):
     async def listruns(
         self,
         id: str,
+        /,
         *,
         min_ts: float,
         max_ts: float,
-        any_tag: set[str],
+        tags: SearchTagSets,
     ):
-        # we insert user input in a 'LIKE' operand, so it's important to
-        # escape '%' and '_'; i used '!' just because (\\\\ could be confusing)
-        # using 'LIKE' means we get the unwanted ci, hence the pragma in aenter
-        sortags = sorted(
-            t.translate({ord("!"): "!!", ord("%"): "!%", ord("_"): "!_"})
-            for t in any_tag
-        )
-        and_maybe_by_tag = (
-            "AND ("
-            + " OR ".join("tags LIKE '%\t'||?||'\t%' ESCAPE '!'" for _ in sortags)
-            + ")"
-            if any_tag
-            else ""
-        )
+        sb = list[str]()
+        sb.extend(f"AND 0 != instr(tags, '\t'||?||'\t')" for _ in tags.all)
+        if tags.any:
+            sb.append("AND (0")
+            sb.extend(f"OR 0 != instr(tags, '\t'||?||'\t')" for _ in tags.any)
+            sb.append(")")
+        sb.extend(f"AND 0 == instr(tags, '\t'||?||'\t')" for _ in tags.none)
         all = await self._conn.execute_fetchall(
             f"""
  SELECT ts, runid, tags FROM event_runs
- WHERE ? = id AND ts BETWEEN ? AND ? {and_maybe_by_tag}
+ WHERE ? = id AND ts BETWEEN ? AND ? {' '.join(sb)}
  ORDER BY ts
  """,
-            (id, min_ts, max_ts, *sortags),
+            (id, min_ts, max_ts, *tags.all, *tags.any, *tags.none),
         )
         return [
             RunInfoPartial(ts, runid, self._from_tagstr(tagstr))
@@ -220,8 +215,6 @@ class BackendSqlite(BackendBase):
     async def __aenter__(self):
         self._conn = await (aiosqlite.connect(self._path) if self._path else self._conn)
         await self._conn.executescript(r"""
- PRAGMA case_sensitive_like = true; -- see `list_runs`
-
  BEGIN;
 
  CREATE TABLE IF NOT EXISTS event_runs (

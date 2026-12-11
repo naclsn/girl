@@ -29,7 +29,7 @@ Webui(
     "/webui",
     tags={"webui"},
     basic_auth_passwd="coucou",
-    initial_search_tags={"-webui"},
+    initial_search_tags={"all": [], "any": [], "none": ["webui"]},
     notif_limit=50,
 )
 

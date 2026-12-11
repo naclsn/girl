@@ -8,6 +8,7 @@ from typing import override
 from .base import BackendBase
 from .base import RunInfoFull
 from .base import RunInfoPartial
+from .base import SearchTagSets
 
 
 class BackendMemory(BackendBase):
@@ -39,10 +40,11 @@ class BackendMemory(BackendBase):
     async def listruns(
         self,
         id: str,
+        /,
         *,
         min_ts: float,
         max_ts: float,
-        any_tag: set[str],
+        tags: SearchTagSets,
     ):
         runs = self._runs_by_id_sorted_ts.get(id, [])
         before = bisect_left(runs, min_ts, key=lambda run: run.ts)
@@ -50,7 +52,9 @@ class BackendMemory(BackendBase):
         return [
             RunInfoPartial(run.ts, run.runid, run.tags)
             for run in runs[before:after]
-            if not any_tag or any_tag & run.tags
+            if tags.all <= run.tags
+            and (not tags.any or tags.any & run.tags)
+            and not (tags.none & run.tags)
         ]
 
     @override

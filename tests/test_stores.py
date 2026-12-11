@@ -7,7 +7,7 @@ def tagrun(self, world, tag)
 async def beginrun(self, world)
 async def finishrun(self, world)
 async def loadrun(self, runid)
-async def listruns(self, id, *, min_ts, max_ts, any_tag)
+async def listruns(self, id, *, min_ts, max_ts, tags)
 async def knowntags(self)
 """
 
@@ -24,6 +24,7 @@ from pytest_asyncio import fixture
 
 from girl.app import App
 from girl.store.base import RunInfoFull
+from girl.store.base import SearchTagSets
 from girl.store.base import Store
 from girl.store.memory import BackendMemory
 from girl.store.sqlite import BackendSqlite
@@ -167,6 +168,44 @@ async def test_replay_multiple(store: Store):
     await asyncio.gather(do("bob"), do("ada"))
 
 
+@mark.parametrize(
+    ("all", "any", "none", "expected"),
+    [  # pyright: ignore[reportUnknownArgumentType]
+        # fmt: off
+        (set(), set(), set(), ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]),
+        ({"prime", "triangle"}, set(), set(), ["one", "three"]),
+        (set(), {"prime", "square"}, set(), ["one", "two", "three", "four", "five", "seven", "nine"]),
+        (set(), set(), {"square", "triangle"}, ["two", "five", "seven", "eight"]),
+        ({"prime"}, set(), {"odd"}, ["two"]),
+        ({"odd", "even"}, set(), set(), []),
+        ({"prime"}, set(), {"prime"}, []),
+        ({"even"}, {"square", "triangle"}, {"prime"}, ["four", "six", "ten"]),
+        # fmt: on
+    ],
+)
+@mark.asyncio
+async def test_search_tags(
+    store: Store, all: set[str], any: set[str], none: set[str], expected: list[str]
+):
+    baba = [
+        ("one", {"odd", "prime", "square", "triangle"}),
+        ("two", {"even", "prime"}),
+        ("three", {"odd", "prime", "triangle"}),
+        ("four", {"even", "square"}),
+        ("five", {"odd", "prime"}),
+        ("six", {"even", "triangle"}),
+        ("seven", {"odd", "prime"}),
+        ("eight", {"even"}),
+        ("nine", {"odd", "square"}),
+        ("ten", {"even", "triangle"}),
+    ]
+    for k, (runid, tags) in enumerate(baba, 1):
+        await store._backend.storerun("id", runid, RunInfoFull(k, runid, tags, {}))
+
+    res = await store.listruns("id", tags=SearchTagSets(all, any, none))
+    assert [r.runid for r in res] == expected
+
+
 @mark.asyncio
 async def test_sqlite_from_connection():
     conn = sqlite3.connect(":memory:", check_same_thread=False)
@@ -211,7 +250,7 @@ async def test_sqlite_roll_vacuum(roll: ..., expected: list[int]):
         actual = [
             int(run.runid.removeprefix("runid-"))
             for run in await backend.listruns(
-                "id", min_ts=0, max_ts=10e10, any_tag=set()
+                "id", min_ts=0, max_ts=10e10, tags=SearchTagSets(set(), set(), set())
             )
         ]
     assert actual == expected

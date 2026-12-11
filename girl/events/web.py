@@ -220,9 +220,6 @@ class EventsWeb(EventsBase[_Ret_, Request]):
         socket. Otherwise ``bind`` is interpreted as a file path for a
         Unix domain socket.
 
-        (TODO: test using eg ``0.0.0.0`` or ``localhost``
-        and in :meth:`match_info` too)
-
         ``method`` can be the special value ``"*"`` in which case the
         handler will receive requests for any http method.
 

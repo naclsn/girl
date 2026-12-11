@@ -85,10 +85,11 @@ class BackendBase(ABC):
     async def listruns(
         self,
         id: str,
+        /,
         *,
         min_ts: float,
         max_ts: float,
-        any_tag: set[str],
+        tags: SearchTagSets,
     ) -> list[RunInfoPartial]:
         """List stored runs with a shallow structures.
 
@@ -96,7 +97,9 @@ class BackendBase(ABC):
         Runs should be filtered to verify::
 
             min_ts <= run.ts <= max_ts
-            and (not any_tag or any_tag & run.tags)
+            and tags.all <= run.tags
+            and (not tags.any or tags.any & run.tags)
+            and not (tags.none & run.tags)
 
         ``min_ts < max_ts`` is always verified. ``min_ts`` can be 0 and
         ``max_ts`` can go up to 10e10 as meaning "infinity".
@@ -299,20 +302,23 @@ class Store:
     async def listruns(
         self,
         id: str,
+        /,
         *,
         min_ts: float = 0,
         max_ts: float = 10e10,
-        any_tag: set[str] | None = None,
+        tags: SearchTagSets | None = None,
     ) -> list[RunInfoPartial]:
         """List the saved runs.
 
         The results are :class:`RunInfoPartial` (contains no ``data``).
+
+        See :meth:`BackendBase.listruns`.
         """
         return await self._backend.listruns(
             id,
             min_ts=min_ts,
             max_ts=max_ts,
-            any_tag=any_tag or set(),
+            tags=tags or SearchTagSets(set(), set(), set()),
         )
 
     async def knowntags(self) -> set[str]:

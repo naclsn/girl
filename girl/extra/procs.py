@@ -288,8 +288,7 @@ async def lsevents(
     filt: str = "all:*",
     min_ts: float | str | datetime = 0,
     max_ts: float | str | datetime = 10e10,
-    # TODO: SearchTagSetsPlain_ | SearchTagSets
-    any_tag: set[str] | list[str] | None = None,
+    tags: SearchTagSetsPlain | SearchTagSets | None = None,
     /,
     *,
     app: App,
@@ -309,13 +308,12 @@ async def lsevents(
         max_ts = max_ts.timestamp()
     if max_ts <= min_ts:
         raise ValueError(f"broken timestamp range: {max_ts} <= {min_ts}")
-    return {
-        id: await app.store.listruns(
-            id,
-            min_ts=min_ts,
-            max_ts=max_ts,
-            any_tag={t.strip() for t in any_tag or () if t.strip()},
+    if isinstance(tags, dict):
+        tags = SearchTagSets(
+            *(set(map(str.strip, tags[tt])) for tt in ("all", "any", "none"))
         )
+    return {
+        id: await app.store.listruns(id, min_ts=min_ts, max_ts=max_ts, tags=tags)
         for id in await lshandlers(filt, app=app)
     }
 

@@ -8,7 +8,6 @@ from functools import cached_property
 from logging import getLogger
 from pathlib import PurePath
 from typing import Literal
-from typing import cast
 
 from aiohttp import web
 
@@ -67,7 +66,7 @@ class Webui:
         query_default_backrange: float = 60 * 60 * 24,
         # these tags will be added by default to the search filters;
         # they can then be edited just like any other added manually
-        initial_search_tags: Iterable[str] | SearchTagSets | SearchTagSetsPlain = (),
+        initial_search_tags: SearchTagSets | SearchTagSetsPlain | None = None,
         # how many notifs will be at most put in the feed's list
         notif_limit: int = 500,
         # whether or not to use a web socket for live feed
@@ -94,14 +93,11 @@ class Webui:
         if isinstance(initial_search_tags, SearchTagSets):
             self._initial_search_tags = initial_search_tags
         elif isinstance(initial_search_tags, dict):
-            istp = cast(SearchTagSetsPlain, initial_search_tags)
             self._initial_search_tags = SearchTagSets(
-                set(istp["all"]), set(istp["any"]), set(istp["none"])
+                *(set(initial_search_tags[tt]) for tt in ("all", "any", "none"))
             )
         else:
-            self._initial_search_tags = SearchTagSets(
-                set(), set(initial_search_tags), set()
-            )
+            self._initial_search_tags = SearchTagSets(set(), set(), set())
         self._notif_limit = notif_limit
         self._notif_web_socket = notif_web_socket
         self._app_name = app_name
@@ -163,7 +159,7 @@ class Webui:
 
                 return await m(self, world, req)
 
-            # functools.wraps breaks everything...
+            # functools.wraps breaks typing...
             for n in {"doc", "name", "qualname", "annotations", "annotate"}:
                 setattr(w, f"__{n}__", getattr(m, f"__{n}__", None))
             return w
@@ -206,8 +202,16 @@ class Webui:
             max_ts = float(max_ts)
         except:
             pass
-        any_tag = req.rel_url.query.getall("any_tag", None)
-        l = await procs.lsevents(filter, min_ts, max_ts, any_tag, app=world.app)
+        all = req.rel_url.query.getall("all", [])
+        any = req.rel_url.query.getall("any", [])
+        none = req.rel_url.query.getall("none", [])
+        l = await procs.lsevents(
+            filter,
+            min_ts,
+            max_ts,
+            {"all": all, "any": any, "none": none},
+            app=world.app,
+        )
         return req.respond(
             json={
                 id: [
