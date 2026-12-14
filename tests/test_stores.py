@@ -172,10 +172,10 @@ async def test_replay_multiple(store: Store):
     ("all", "any", "none", "expected"),
     [  # pyright: ignore[reportUnknownArgumentType]
         # fmt: off
-        (set(), set(), set(), ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]),
+        (set(), set(), set(), ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]),
         ({"prime", "triangle"}, set(), set(), ["one", "three"]),
         (set(), {"prime", "square"}, set(), ["one", "two", "three", "four", "five", "seven", "nine"]),
-        (set(), set(), {"square", "triangle"}, ["two", "five", "seven", "eight"]),
+        (set(), set(), {"square", "triangle"}, ["zero", "two", "five", "seven", "eight"]),
         ({"prime"}, set(), {"odd"}, ["two"]),
         ({"odd", "even"}, set(), set(), []),
         ({"prime"}, set(), {"prime"}, []),
@@ -188,6 +188,7 @@ async def test_search_tags(
     store: Store, all: set[str], any: set[str], none: set[str], expected: list[str]
 ):
     baba = [
+        ("zero", set[str]()),
         ("one", {"odd", "prime", "square", "triangle"}),
         ("two", {"even", "prime"}),
         ("three", {"odd", "prime", "triangle"}),

@@ -9,7 +9,7 @@
         <style>
             body {
                 display: flex;
-                background: #f0f;
+                background: #505;
                 margin: 0;
                 padding: 0;
                 height: 100vh;
@@ -22,7 +22,7 @@
             #main {
                 flex: 1;
                 height: 100%;
-                background: #0aa;
+                background: #055;
                 overflow: auto;
             }
         </style>
@@ -41,7 +41,9 @@
                 }
             </style>
             <div>
-                <tag-combo-box id="tags"></tag-combo-box>
+                <tag-combo-box id="tags-all"></tag-combo-box>
+                <tag-combo-box id="tags-any"></tag-combo-box>
+                <tag-combo-box id="tags-none"></tag-combo-box>
                 <details>
                     <summary>v</summary>
                     <input type="datetime-local" id="min-date" />
@@ -56,6 +58,8 @@
         <template id="tag-pill">
             <style>
                 :host {
+                    display: inline-block;
+                    white-space: nowrap;
                     background: var(--tag);
                     border: none;
                     border-radius: 99px;

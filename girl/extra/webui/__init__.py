@@ -123,8 +123,8 @@ class Webui:
             "query_default_backrange": self._query_default_backrange,
             "initial_search_tags": {
                 "all": list(self._initial_search_tags.all),
-                "any": list(self._initial_search_tags.all),
-                "none": list(self._initial_search_tags.all),
+                "any": list(self._initial_search_tags.any),
+                "none": list(self._initial_search_tags.none),
             },
             "notif_limit": self._notif_limit,
             "notif_web_socket": self._notif_web_socket,
@@ -205,7 +205,7 @@ class Webui:
         all = req.rel_url.query.getall("all", [])
         any = req.rel_url.query.getall("any", [])
         none = req.rel_url.query.getall("none", [])
-        l = await procs.lsevents(
+        evs = await procs.lsevents(
             filter,
             min_ts,
             max_ts,
@@ -218,7 +218,7 @@ class Webui:
                     {"ts": run.ts, "runid": run.runid, "tags": sorted(run.tags)}
                     for run in runs
                 ]
-                for id, runs in l.items()
+                for id, runs in evs.items()
             }
         )
 
