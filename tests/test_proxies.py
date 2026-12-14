@@ -270,7 +270,7 @@ async def test_storing_web_request_ops(storing_proxies: World, request_op: ...):
 
 
 @mark.asyncio
-async def test_loading_web_request_raise_for_status(storing_proxies: World):
+async def test_storing_web_request_raise_for_status(storing_proxies: World):
     result = Mock()
     result.read = AsyncMock(return_value=b"true")
     RequestCtx = AsyncMock()
@@ -311,8 +311,8 @@ async def test_loading_web_request_ops(loading_proxies: World, request_op: ...):
     if expected is ...:  # special case for non-tracking `request()` (see paramz)
         await actual
     else:
-        # ensure the no data case behaves; raises within coro so RuntimeError
-        with raises(RuntimeError):
+        # ensure the no data case behaves
+        with raises(KeyError):
             await actual
 
     # hack but don't use app.store.store bc not world.is_new

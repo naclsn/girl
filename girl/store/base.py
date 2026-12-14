@@ -203,16 +203,19 @@ class Store:
         a ``runid`` argument at all.
 
         This is the public interface, still it is very rarely used
-        directly but rather through "proxies" (see
-        :class:`World`).
+        directly but rather through "proxies" (see :class:`World`).
+
+        If a run stores multiple times under the same key, only the
+        first one is stored as is. Following stores will have the
+        key suffixed with the timestamp.
         """
         assert world.is_new, "weird state: store would override data"
 
         ts = time()
         entries = self._ongoing[world.id, world.runid].info.data
         if key in entries:
-            search_free = (f"{key} ({n})" for n in range(99))
-            key = next(nkey for nkey in search_free if nkey not in entries)
+            key = f"{key} ({ts})"
+            assert key not in entries
         entries[key] = ts, data
 
     def load(self, world: World, key: str) -> bytes:
@@ -225,17 +228,17 @@ class Store:
         a ``runid`` argument matching an existing run.
 
         This is the public interface, still it is very rarely used
-        directly but rather through "proxies" (see
-        :class:`World`).
+        directly but rather through "proxies" (see :class:`World`).
+
+        If the run stored multiple times under the same key, this does
+        not attempt to reclaim the correct entry. The result from the
+        first call is re-used each time.
+
+        :raises KeyError: entry not found.
         """
         assert not world.is_new, "weird state: load wouldn't find data"
 
         entries = self._ongoing[world.id, world.runid].info.data
-        if key not in entries:
-            # FIXME/TODO: this is bullshit, it makes no sense and breaks
-            # replaying a run because it won't load the right one
-            search_present = (f"{key} ({n})" for n in range(99))
-            key = next(nkey for nkey in search_present if nkey in entries)
         _, data = entries[key]
         return data
 
@@ -246,8 +249,7 @@ class Store:
         a ``runid`` argument at all.
 
         This is the public interface, still it is very rarely used
-        directly but rather through "proxies" (see
-        :meth:`World.tag`).
+        directly but rather through "proxies" (see :meth:`World.tag`).
         """
         assert world.is_new, "weird state: store would override tags"
         self._ongoing[world.id, world.runid].info.tags.add(tag)

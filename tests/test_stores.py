@@ -145,7 +145,7 @@ async def test_repeat_repeat(store: Store):
 
     run = await store.loadrun(runid)
     assert run.data["key"][1] == b"bytes the first"
-    assert run.data["key (0)"][1] == b"bytes the not-so-first"
+    assert 2 == len(run.data)
 
 
 @mark.asyncio

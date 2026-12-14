@@ -56,7 +56,10 @@ class EventsBase[R, *P](ABC):
 
     @abstractmethod
     def handler(self, id: str) -> Handler_:
-        """Retrieve a handler function by id."""
+        """Retrieve a handler function by id.
+
+        :raises KeyError: handler not found.
+        """
 
     @abstractmethod
     def handler_conf(self, id: str) -> C_:
@@ -64,6 +67,8 @@ class EventsBase[R, *P](ABC):
 
         Note that for example feeding this result to :meth:`event`
         should always raise :class:`AlreadyObservedError`.
+
+        :raises KeyError: handler not found.
         """
 
     @abstractmethod
