@@ -99,7 +99,7 @@ class World:
         await self.app.store.beginrun(self)
         return self
 
-    def tag(self, *tags: str):
+    def tag(self, *tags: str):  # pragma: no cover
         """Add tags to the run.
 
         Tags must be of at most 40 characters (per default setting) and

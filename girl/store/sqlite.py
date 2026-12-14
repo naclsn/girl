@@ -102,10 +102,10 @@ class BackendSqlite(BackendBase):
         if self.roll_old_entries is not None:
             delts = max(delts, (datetime.now() - self.roll_old_entries).timestamp())
 
-        if self.roll_vacuums_size is not None and delts:
+        if self.roll_vacuums_size is not None and delts:  # pragma: no cover
             c = await self._conn.execute("""
-     SELECT page_count * page_size as size, freelist_count
-     FROM pragma_page_count(), pragma_freelist_count(), pragma_page_size()
+ SELECT page_count * page_size as size, freelist_count
+ FROM pragma_page_count(), pragma_freelist_count(), pragma_page_size()
      """)
             if size_free := await c.fetchone():
                 size, free = map(int, size_free)

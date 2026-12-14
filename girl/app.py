@@ -33,9 +33,12 @@ class _AppHook[*P](Hook[None, "App", *P]):
 
     @override
     async def trigger(  # pyright: ignore[reportIncompatibleMethodOverride]
-        self, app: App, *ar: *P, timeout: float | None = None
+        self, app: App, *ar: *P, timeout: float | None | ellipsis = ...
     ):
         try:
+            if timeout is ...:
+                s = app.settings.get("hook_triggers_timeouts", 5)
+                timeout = s.get(self.name) if isinstance(s, dict) else s
             async with asyncio.timeout(timeout):
                 res, *_ = await super().trigger(app, *ar)
             for cb, e in res.items():
@@ -109,9 +112,9 @@ class _AppSettings(TypedDict, total=False):
     tag_max_len: int
     """Max acceptable length for tags, defaults to 40."""
     status_report_hours: int
-    """Print a free-form status report every so many (default 24) hours."""
-    hook_triggers_timeouts: float | dict[str, float]
-    """Enforce a timeout onto hooks globally or individually."""
+    """Print a free-form status report approx. every so often (default 24)."""
+    hook_triggers_timeouts: float | None | dict[str, float | None]
+    """Enforce a timeout onto hooks globally or individually (default 5s)."""
 
 
 class App:
@@ -168,7 +171,7 @@ class App:
         This is of course not sufficient for monitoring."""
         try:
             with open("/proc/self/status") as st:
-                status = dict(l.split(":", 1) for l in st)
+                status = dict(ln.split(":", 1) for ln in st)
         except BaseException as e:
             _logger.warning("cannot read /proc/self/status", exc_info=e)
             return

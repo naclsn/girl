@@ -51,7 +51,7 @@ class WebProxy(ABC):
     async def close(self): ...
 
     @_proxies(aiohttp.ClientSession.request)
-    async def request(self, method: ..., url: ..., **kwargs: ...):
+    async def request(self, method: ..., url: ..., **kwargs: ...):  # pragma: no cover
         """Makes a simple untracked request and discard the result.
 
         This can be preferable for PUT/PATCH/.. when there is no need

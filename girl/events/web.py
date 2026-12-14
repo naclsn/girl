@@ -186,8 +186,10 @@ class Request:
 
 type _Ret_ = Awaitable[web.StreamResponse] | AsyncGenerator[web.StreamResponse]
 type _Bind_ = tuple[str, int] | PurePath
-type _WrapperAndFn_ = tuple[
-    Callable[[web.Request], Awaitable[web.Response]], EventsWeb.Handler_
+type _WrapperAndFnAndConf_ = tuple[
+    Callable[[web.Request], Awaitable[web.Response]],
+    EventsWeb.Handler_,
+    EventsWeb.C_,
 ]
 
 
@@ -196,7 +198,7 @@ class EventsWeb(EventsBase[_Ret_, Request]):
 
     def __init__(self, app: App):
         self._app = app
-        self._handlers = dict[str, _WrapperAndFn_]()
+        self._handlers = dict[str, _WrapperAndFnAndConf_]()
 
         self._apps = defaultdict[_Bind_, web.Application](web.Application)
 
@@ -239,8 +241,9 @@ class EventsWeb(EventsBase[_Ret_, Request]):
             bindd = PurePath(StdPath(bind).absolute())
 
         id = f"{bind} {method} {path}"
+        conf: __class__.C_ = (bind, method, path), {}
 
-        def adder[F: EventsWeb.Handler_](fn: F) -> F:
+        def adder[F: __class__.Handler_](fn: F) -> F:
             if id in self._handlers:
                 raise AlreadyObservedError(__class__, id)
 
@@ -250,7 +253,7 @@ class EventsWeb(EventsBase[_Ret_, Request]):
                     w = await world.World(self._app, id).__aenter__()
                     _logger.debug(f"Web event with {w!r} (generator - will resume)")
                     reqq = await Request._from_aiohttp(w, req)
-                    _, fn = self._handlers[id]
+                    _, fn, _ = self._handlers[id]
                     assert isasyncgenfunction(fn)
                     gen = fn(w, reqq)
                     try:
@@ -260,7 +263,7 @@ class EventsWeb(EventsBase[_Ret_, Request]):
                         raise
                     # may resume in the background after early response,
                     # the session's world handle is kept live until then;
-                    t = asyncio.create_task(EventsWeb._resume_in_background(gen, w))
+                    t = asyncio.create_task(__class__._resume_in_background(gen, w))
                     # `fut.result` will re-raise if there was an exception
                     t.add_done_callback(lambda fut: fut.result())
                     return res
@@ -271,7 +274,7 @@ class EventsWeb(EventsBase[_Ret_, Request]):
                     async with world.World(self._app, id) as w:
                         _logger.debug(f"Web event with {w!r}")
                         reqq = await Request._from_aiohttp(w, req)
-                        _, fn = self._handlers[id]
+                        _, fn, _ = self._handlers[id]
                         assert iscoroutinefunction(fn)
                         res: web.Response = await fn(w, reqq)
                         return res
@@ -281,7 +284,7 @@ class EventsWeb(EventsBase[_Ret_, Request]):
 
             setattr(wrapper, "__wrapped__", fn)
             self._apps[bindd].router.add_route(method, path, wrapper)
-            self._handlers[id] = (wrapper, fn)
+            self._handlers[id] = (wrapper, fn, conf)
             return fn
 
         return adder
@@ -293,6 +296,10 @@ class EventsWeb(EventsBase[_Ret_, Request]):
     @override
     def handler(self, id: str):
         return self._handlers[id][1]
+
+    @override
+    def handler_conf(self, id: str):
+        return self._handlers[id][2]
 
     @override
     def args_from_store(self, world: world.World):

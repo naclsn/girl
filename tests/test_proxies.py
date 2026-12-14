@@ -269,6 +269,32 @@ async def test_storing_web_request_ops(storing_proxies: World, request_op: ...):
         assert info.data["GET http://a.bc"][1] == b"true"
 
 
+@mark.asyncio
+async def test_loading_web_request_raise_for_status(storing_proxies: World):
+    result = Mock()
+    result.read = AsyncMock(return_value=b"true")
+    RequestCtx = AsyncMock()
+    RequestCtx.__aenter__.return_value = result
+    instance = Mock()
+    instance.request.return_value = RequestCtx
+    instance.raise_for_status = False
+    instance.close = AsyncMock()
+    with patch("aiohttp.ClientSession", Mock(return_value=instance)):
+
+        async def runtime_error(_: ...):
+            raise RuntimeError
+
+        with raises(RuntimeError):
+            await storing_proxies.web.request_bytes(
+                "GET", "http://a.bc", raise_for_status=runtime_error
+            )
+
+        # hack but don't use app.store.load bc world.is_new
+        pair = storing_proxies.id, storing_proxies.runid
+        info = storing_proxies.app.store._ongoing[pair].info
+        assert info.data["GET http://a.bc"][1] == b"true"
+
+
 @mark.parametrize(
     "request_op",
     _webops(

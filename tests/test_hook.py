@@ -3,6 +3,7 @@ from os import environ  # for PYTEST_CURRENT_TEST
 
 from pytest import mark
 
+from girl.app import App
 from girl.gbits import Hook
 
 
@@ -209,3 +210,23 @@ async def test_cyclic_deadlock():
     assert not ok
     assert not ko
     assert no == {circle, square, triangle}
+
+
+@mark.asyncio
+async def test_app_hook_override():
+    app = App(None)  # pyright: ignore[reportArgumentType]
+
+    @app.hook.status
+    async def fails(_: App):
+        assert False
+
+    @app.hook.status
+    async def fast(ahh: App):
+        assert app is ahh
+
+    @app.hook.status
+    async def fricks(_: App):
+        await asyncio.sleep(1)
+
+    app.settings["hook_triggers_timeouts"] = {"status": 0.1}
+    await app.hook.status.trigger(app)

@@ -184,12 +184,12 @@ class EventsCron(EventsBase[Awaitable[None]]):
 
     def __init__(self, app: App):
         self._app = app
-        self._handlers = dict[str, tuple[_Schedule, EventsCron.Handler_]]()
+        self._handlers = dict[str, tuple[_Schedule, __class__.Handler_, __class__.C_]]()
 
     @override
     def summary(self):
         txt = "Cron tab:\n"
-        for sched, handler in self._handlers.values():
+        for sched, handler, _ in self._handlers.values():
             txt += f"    {sched} {handler}\n"
         return txt
 
@@ -212,12 +212,13 @@ class EventsCron(EventsBase[Awaitable[None]]):
         sched = _Schedule(minutes, hours, days, months, after, before)
 
         id = str(sched)
+        conf = (minutes, hours, days, months), {"after": after, "before": before}
 
-        def adder[F: EventsCron.Handler_](fn: F) -> F:
+        def adder[F: __class__.Handler_](fn: F) -> F:
             if id in self._handlers:
                 raise AlreadyObservedError(__class__, id)
 
-            self._handlers[id] = (sched, fn)
+            self._handlers[id] = (sched, fn, conf)
             return fn
 
         return adder
@@ -229,6 +230,10 @@ class EventsCron(EventsBase[Awaitable[None]]):
     @override
     def handler(self, id: str):
         return self._handlers[id][1]
+
+    @override
+    def handler_conf(self, id: str):
+        return self._handlers[id][2]
 
     @override
     def args_from_store(self, world: world.World):
@@ -275,7 +280,7 @@ class EventsCron(EventsBase[Awaitable[None]]):
                 allofthem = dict[str, datetime]()
 
                 # iterate a copy so that it's safe to del[id]
-                for id, (sched, _) in list(scheds.items()):
+                for id, (sched, _, _) in list(scheds.items()):
                     # if it was already in there, keep the old dt
                     # (if we had passed it, it still needs to run)
                     dt = allofthem.get(id, None) or next(sched, None)

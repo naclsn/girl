@@ -201,12 +201,12 @@ async def interact(*, app: App, io: Interact):
                 while ...:
                     io.write("... ")
                     await io.drain()
-                    l = await io.areadline()
-                    if "" == l:  # EOF condition for 'readline'
+                    ln = await io.areadline()
+                    if "" == ln:  # EOF condition for 'readline'
                         return  # assume we can't write anymore, skip closing message
-                    if "\n" == l:
+                    if "\n" == ln:
                         break
-                    src += l
+                    src += ln
                 co = compile_command(src, symbol=sym)
 
         except ConnectionError:

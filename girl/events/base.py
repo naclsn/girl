@@ -5,6 +5,7 @@ from abc import abstractmethod
 from collections.abc import Callable
 from types import TracebackType
 from typing import TYPE_CHECKING
+from typing import Any
 from typing import Self
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -31,6 +32,7 @@ class EventsBase[R, *P](ABC):
     """
 
     type Handler_ = Callable[[World, *P], R]
+    type C_ = tuple[tuple[Any, ...], dict[str, Any]]
 
     @abstractmethod
     def summary(self) -> str:
@@ -55,6 +57,14 @@ class EventsBase[R, *P](ABC):
     @abstractmethod
     def handler(self, id: str) -> Handler_:
         """Retrieve a handler function by id."""
+
+    @abstractmethod
+    def handler_conf(self, id: str) -> C_:
+        """Retrieve a handler's configuration.
+
+        Note that for example feeding this result to :meth:`event`
+        should always raise :class:`AlreadyObservedError`.
+        """
 
     @abstractmethod
     def args_from_store(self, world: World) -> tuple[World, *P]:

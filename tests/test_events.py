@@ -15,6 +15,7 @@ from pytest import raises
 from pytest_asyncio import fixture
 
 from girl.app import App
+from girl.events.base import AlreadyObservedError
 from girl.events.base import EventsBase
 from girl.events.file import Path
 from girl.events.web import Request
@@ -98,6 +99,14 @@ def test_reclaim_handlers(events: EventsBase[object]):
 
     with raises(LookupError):
         events.handler("garbage")
+
+
+def test_already_observed(events: EventsBase[object]):
+    for id in events.handlers():
+        fn = events.handler(id)
+        a, ka = events.handler_conf(id)
+        with raises(AlreadyObservedError):
+            events.event(*a, **ka)(fn)
 
 
 @mark.asyncio

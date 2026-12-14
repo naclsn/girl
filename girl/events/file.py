@@ -41,7 +41,7 @@ class EventsFile(EventsBase[Awaitable[None], Path]):
 
     def __init__(self, app: App):
         self._app = app
-        self._handlers = dict[str, EventsFile.Handler_]()
+        self._handlers = dict[str, tuple[__class__.Handler_, __class__.C_]]()
 
         self._inotify: Inotify | None = None
         self._watched = defaultdict[Watch, list[_PatAndId_]](list)
@@ -77,8 +77,9 @@ class EventsFile(EventsBase[Awaitable[None], Path]):
         dirname = PurePath(dirname)
 
         id = f"{dirname}/{fileglob}"
+        conf: __class__.C_ = (dirname, fileglob), {}
 
-        def adder[F: EventsFile.Handler_](fn: F) -> F:
+        def adder[F: __class__.Handler_](fn: F) -> F:
             if id in self._handlers:
                 raise AlreadyObservedError(__class__, id)
 
@@ -88,7 +89,7 @@ class EventsFile(EventsBase[Awaitable[None], Path]):
             search = (watch for watch in self._watched if dirname == watch.path)
             watch = next(search, None) or self._inotify.add_watch(dirname, _MASK)
             self._watched[watch].append((fileglob, id))
-            self._handlers[id] = fn
+            self._handlers[id] = (fn, conf)
             return fn
 
         return adder
@@ -99,7 +100,11 @@ class EventsFile(EventsBase[Awaitable[None], Path]):
 
     @override
     def handler(self, id: str):
-        return self._handlers[id]
+        return self._handlers[id][0]
+
+    @override
+    def handler_conf(self, id: str):
+        return self._handlers[id][1]
 
     @override
     def args_from_store(self, world: world.World):
