@@ -35,7 +35,26 @@ def _short(o: object) -> str:
 class ExtProxy(ABC):
     """Proxies arbitrary external accesses (see :class:`World`).
 
-    :TODO:`doc`
+    "External accesses" are user-provided arbitrary functions. The goal
+    of this proxy is to wrap calls to these (see :meth:`generic`)::
+
+        async def something(world: World, baba: str) -> dict[str, ...]:
+            ...  # fetch something from somewhere
+
+        thing = await world.web.generic(
+            ExtConf(set(), json.dumps, json.loads),
+            something,
+            "you",
+        )
+
+    See @ :func:`ext_call` for a less cumbersome API.
+
+    In the essence this means the following advantages:
+
+    - on an actual run, the result is stored for later inspection;
+    - on a replay, the result is loaded from the store;
+    - on an entirely fake run, the whole call can be intercepted by
+      a custom proxy (eg. mocking/testing, interactive debugging, ...)
     """
 
     @abstractmethod
@@ -50,10 +69,17 @@ class ExtProxy(ABC):
         *a: P.args,
         **ka: P.kwargs,
     ) -> str:
+        """The key used for storage.
+
+        ``conf`` may specifies some argument that must be ignored.
+
+        The representation for the key is not fixed anyways...
+        If slim enough, it tries to be representative of its arguments.
+        """
         a: ...
         ka: ...
         if conf.ignore_params:
-            # the +1 is because World is a param that isn't in P
+            # the +1 is because World is a param that isn't in P but still in f
             a = tuple(v for k, v in enumerate(a) if k + 1 not in conf.ignore_params)
             ka = {k: v for k, v in ka.items() if k not in conf.ignore_params}
         sb = list[str]()
@@ -74,7 +100,20 @@ class ExtProxy(ABC):
         *a: P.args,
         **ka: P.kwargs,
     ) -> R:
-        """:TODO:`doc`"""
+        """Generic external access.
+
+        The actual behavior of this method is of course let to the
+        implementing class, however the expectation is for the ``f``
+        user function to be called with ``*a`` and ``**ka`` fed as
+        arguments.
+
+        ``conf`` specifies the serialization/deserialization functions.
+        ``ser``/``de`` should both be ``None`` if and only if ``f`` is
+        (expected) to be a ``None``-returning function. For
+        ``ignore_params`` see :meth:`key`.
+
+        See also :class:`ExtProxy` and :func:`ext_call`.
+        """
         ...
 
 
@@ -177,7 +216,7 @@ def ext_call[R, **P](
     The order is important when combining it with
     :func:`girl.gbits.acache`::
 
-        @ext_call('str')  # ignore_param={0} has no effect
+        @ext_call('str')  # ignore_params={0} has no effect
         @acache(ignore_params={0})  # must ignore World
         async def query_user_name(world: World, id: str) -> str:
             return world.web.request_json('GET', "-://..")['name']
