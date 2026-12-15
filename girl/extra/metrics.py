@@ -80,14 +80,14 @@ class _CounterMetric(_BaseMetric):
 @dataclass(frozen=True, slots=True)
 class _MetricList:
     # fmt: off; (to have them single line); these must be kept sorted by name
-    python_info = _GaugeMetric(1, None, "runtime")
-    known_tags_total = _GaugeMetric(0, None, "known tags count total")
-    run_duration_seconds_total = _CounterMetric(0, "seconds", "total of end-start for runs of event id (0 at restart)")
-    run_last_timestamp_seconds = _GaugeMetric(0, "seconds", "timestamp of end of last run of event id")
-    run_store_total = _CounterMetric(0, None, "nb of runs in-store for the associated event id")
-    run_total = _CounterMetric(0, None, "nb of runs for the associated event id (0 at restart)")
-    start_timestamp_seconds = _GaugeMetric(0, "seconds", "time since start (the app's start time)")
-    up = _GaugeMetric(1, None, "1")
+    python_info: _GaugeMetric                  = field(init=False, default_factory=lambda: _GaugeMetric(1, None, "runtime"))
+    known_tags_total: _GaugeMetric             = field(init=False, default_factory=lambda: _GaugeMetric(0, None, "known tags count total"))
+    run_duration_seconds_total: _CounterMetric = field(init=False, default_factory=lambda: _CounterMetric(0, "seconds", "total of end-start for runs of event id (0 at restart)"))
+    run_last_timestamp_seconds: _GaugeMetric   = field(init=False, default_factory=lambda: _GaugeMetric(0, "seconds", "timestamp of end of last run of event id"))
+    run_store_total: _CounterMetric            = field(init=False, default_factory=lambda: _CounterMetric(0, None, "nb of runs in-store for the associated event id"))
+    run_total: _CounterMetric                  = field(init=False, default_factory=lambda: _CounterMetric(0, None, "nb of runs for the associated event id (0 at restart)"))
+    start_timestamp_seconds: _GaugeMetric      = field(init=False, default_factory=lambda: _GaugeMetric(0, "seconds", "time since start (the app's start time)"))
+    up: _GaugeMetric                           = field(init=False, default_factory=lambda: _GaugeMetric(1, None, "1"))
     # fmt: on
 
 

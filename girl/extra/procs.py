@@ -424,13 +424,14 @@ async def reloadevent(id: str, /, *, app: App):
     # there's intentionally no official public api to mess with these...
     match ev:
         case app.cron:
-            sched, _ = ev._handlers.pop(id)
-            ev._handlers[id] = (sched, fn)
+            sched, _, conf = ev._handlers.pop(id)
+            ev._handlers[id] = (sched, fn, conf)
         case app.file:
-            ev._handlers[id] = fn
+            _, conf = ev._handlers.pop(id)
+            ev._handlers[id] = (fn, conf)
         case app.web:
-            wrapper, _ = ev._handlers.pop(id)
+            wrapper, _, conf = ev._handlers.pop(id)
             setattr(wrapper, "__wrapped__", fn)
-            ev._handlers[id] = (wrapper, fn)
+            ev._handlers[id] = (wrapper, fn, conf)
         case _:
             assert not "reachable"

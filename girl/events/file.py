@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import asyncio
-from collections import defaultdict
 from collections.abc import Awaitable
 from fnmatch import fnmatch
 from logging import getLogger
@@ -44,7 +43,7 @@ class EventsFile(EventsBase[Awaitable[None], Path]):
         self._handlers = dict[str, tuple[__class__.Handler_, __class__.C_]]()
 
         self._inotify: Inotify | None = None
-        self._watched = defaultdict[Watch, list[_PatAndId_]](list)
+        self._watched = dict[Watch, list[_PatAndId_]]()
 
     @override
     def summary(self):
@@ -88,7 +87,7 @@ class EventsFile(EventsBase[Awaitable[None], Path]):
 
             search = (watch for watch in self._watched if dirname == watch.path)
             watch = next(search, None) or self._inotify.add_watch(dirname, _MASK)
-            self._watched[watch].append((fileglob, id))
+            self._watched.setdefault(watch, []).append((fileglob, id))
             self._handlers[id] = (fn, conf)
             return fn
 
@@ -159,7 +158,7 @@ class EventsFile(EventsBase[Awaitable[None], Path]):
                 # (eg './a.*' and './*.b' for './a.b')
                 for pat, id in self._watched[event.watch]:
                     if fnmatch(str(event.name), pat):
-                        fn = self._handlers[id]
+                        fn, _ = self._handlers[id]
                         task = asyncio.create_task(self._task_make(id, fn, event.path))
                         self._running.add(task)
                         task.add_done_callback(self._task_done)
