@@ -43,13 +43,12 @@ jobs:
       - run: poetry install --no-interaction --no-root --with ci
       - run: poetry run coverage run
       - id: report
-        if: '3.12 == ${{matrix.python-version}}'
         run: |
           poetry run coverage report |tee report.txt
           <report.txt sed '/^TOTAL/s/.* \([0-9]\+%\)/percent=\1/p;d' >>"$GITHUB_OUTPUT"
 
   report:
-    name: 'Coverage: ${{needs.tests.outputs.coverage_percent}}'
+    name: Coverage ${{needs.tests.outputs.coverage_percent}}
     needs: [tests]
     runs-on: ubuntu-latest
     steps:
@@ -75,8 +74,7 @@ jobs:
           python-version: '3.12'
           cache: poetry
       - run: poetry install --no-interaction --no-root --with ci
-      - run: >
-          poetry run pydoctor
+      - run: poetry run pydoctor
             --docformat restructuredtext
             --intersphinx https://docs.python.org/3/objects.inv
             --intersphinx https://aiohttp.readthedocs.io/en/stable/objects.inv
