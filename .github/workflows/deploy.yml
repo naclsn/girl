@@ -24,7 +24,7 @@ jobs:
           path: build/documentation
       - uses: actions/download-artifact@v8
         with:
-          name: coverage-3.12
+          name: coverage
           path: build/coverage
       - uses: actions/checkout@v7
         with:
