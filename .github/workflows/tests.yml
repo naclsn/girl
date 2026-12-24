@@ -1,0 +1,91 @@
+name: Tests
+on:
+  pull_request:
+  workflow_call:
+    inputs:
+      artifacts: {type: boolean}
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Formatting
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: pipx install poetry
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: poetry
+      - run: poetry install --no-interaction --no-root --with ci
+      - run: poetry run isort --check-only --diff girl/ tests/
+      - run: poetry run black --check --diff girl/ tests/
+
+  tests:
+    name: Test ${{matrix.python-version}}
+    needs: [lint]
+    runs-on: ubuntu-latest
+    outputs:
+      coverage_percent: ${{steps.report.outputs.percent}}
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.12', '3.13', '3.14']
+    steps:
+      - uses: actions/checkout@v7
+      - run: pipx install poetry
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{matrix.python-version}}
+          cache: poetry
+      - run: poetry install --no-interaction --no-root --with ci
+      - run: poetry run coverage run
+      - id: report
+        run: |
+          poetry run coverage report |tee report.txt
+          <report.txt sed '/^TOTAL/s/.* \([0-9]\+%\)/percent=\1/p;d' >>"$GITHUB_OUTPUT"
+
+  report:
+    name: Coverage ${{needs.tests.outputs.coverage_percent}}
+    needs: [tests]
+    runs-on: ubuntu-latest
+    steps:
+      - if: ${{inputs.artifact}}
+        run: poetry run sh -c 'coverage html; coverage lcov'
+      - if: ${{inputs.artifact}}
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: "htmlcov/\ncoverage.lcov\n"
+          if-no-files-found: error
+          retention-days: 5
+
+  docs:
+    name: API docs
+    needs: [lint, tests]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: pipx install poetry
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: poetry
+      - run: poetry install --no-interaction --no-root --with ci
+      - run: poetry run pydoctor
+            --docformat restructuredtext
+            --intersphinx https://docs.python.org/3/objects.inv
+            --intersphinx https://aiohttp.readthedocs.io/en/stable/objects.inv
+            --intersphinx https://asyncinotify.readthedocs.io/en/stable/objects.inv
+            --intersphinx https://coolname.readthedocs.io/en/stable/objects.inv
+            --warnings-as-errors
+            girl
+      - if: ${{inputs.artifact}}
+        uses: actions/upload-artifact@v7
+        with:
+          name: documentation
+          path: apidoc/
+          if-no-files-found: error
+          retention-days: 5

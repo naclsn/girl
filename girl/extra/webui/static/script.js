@@ -1,22 +1,26 @@
-/*-*/; onload = async function() {
-    'use strict';
-    const {
-        subpath: SUBPATH,
-        basic_auth_passwd: BASIC_AUTH_PASSWD,
-        query_default_backrange: QUERY_DEFAULT_BACKRANGE,
-        notif_limit: NOTIF_LIMIT,
-        app_name: APP_NAME,
-    } = await fetch('-/sitelocal.json').then(r => r.json());
+/*-*/; onload = function() { 'use strict'; fetch('-/sitelocal.json').then(r => r.json()).then(/** @param {{
+    subpath: string,
+    tags: string[],
+    basic_auth_passwd: boolean,
+    query_default_backrange: number,
+    initial_search_tags: {all: string[], any: string[], none: string[]},
+    notif_limit: number,
+    notif_web_socket: boolean,
+    app_name: string,
+    favicon_path: string,
+    allow_data: boolean,
+    allow_replay: boolean,
+    allow_inject: boolean,
+}} config */ config => {
 
     function passwordRequired() {
-        if (!BASIC_AUTH_PASSWD) return '';
+        if (!config.basic_auth_passwd) return '';
         return passwordRequired._credentials
             || (passwordRequired._credentials = btoa(`:${prompt("babasdfbsa")}`));
     }
     passwordRequired._credentials = null;
 
-    if (APP_NAME.length)
-        document.title = `${APP_NAME} - ${document.title}`;
+    if (config.app_name.length) document.title = `${config.app_name} - ${document.title}`;
 
     /** @param {string} txt */
     function stableRandomColor(txt) {
@@ -28,72 +32,74 @@
      * @param {RequestInfo | URL} input
      * @param {RequestInit | null | undefined} init
      */
-    async function cacheFetchJSON(input, init) {
+    function cacheFetchJSON(input, init) {
         const cacheKey = 'string' !== typeof input && 'url' in input ? input.url : '' + input;
         const has = cacheFetchJSON.cache.get(cacheKey);
-        if (has) return has;
-        const r = await fetch(input, init).then(r => r.json())
-        cacheFetchJSON.cache.set(r);
-        return r;
+        if (has) return new Promise(res => res(has));
+        return fetch(input, init).then(r => r.json()).then(r => (cacheFetchJSON.cache.set(r), r));
     }
     cacheFetchJSON.cache = new Map;
 
-    /** @typedef {{id: string, runid: str, date: Date, tags: string[]}} Notif */
+    /** @typedef {{id: string, runid: str, date: Date, tags: Set<string>}} Notif */
 
     class NotifListCE extends HTMLElement {
         static tag = 'notif-list';
         static template = document.getElementById(NotifListCE.tag);
 
-        /** @type {TagComboBoxCE} */ tags;
+        /** @type {TagComboBoxCE} */ tags_all;
+        /** @type {TagComboBoxCE} */ tags_any;
+        /** @type {TagComboBoxCE} */ tags_none;
         /** @type {HTMLButtonElement} */ force_search;
         /** @type {HTMLInputElement} */ min_date;
         /** @type {HTMLInputElement} */ max_date;
         /** @type {HTMLDivElement} */ list;
-        /** @type {WebSocket} */ socket;
+        /** @type {WebSocket?} */ socket = null;
 
         constructor() {
             super();
             this.attachShadow({ mode: 'open' }).appendChild(NotifListCE.template.content.cloneNode(true));
 
-            this.tags = this.shadowRoot.getElementById('tags');
+            this.tags_all = this.shadowRoot.getElementById('tags-all');
+            this.tags_any = this.shadowRoot.getElementById('tags-any');
+            this.tags_none = this.shadowRoot.getElementById('tags-none');
             this.force_search = this.shadowRoot.getElementById('force-search');
             this.min_date = this.shadowRoot.getElementById('min-date');
             this.max_date = this.shadowRoot.getElementById('max-date');
             this.list = this.shadowRoot.getElementById('list');
 
-            this.socket = new WebSocket(`${'https:' === location.protocol ? 'wss:' : 'ws:'}//${location.host}${SUBPATH}/-/notif`);
-            const hold_notifs_until_old_fetched = [];
-            this.socket.onopen = _ => this._attempts = 0;
-            this.socket.onclose = e => 1000 === e.code || this.socketReconnect(e.code);
-            this.socket.onerror = e => console.error(e);
-            this.socket.onmessage = e => hold_notifs_until_old_fetched.push(JSON.parse(e.data));
+            if (config.notif_web_socket) {
+                this.socket = new WebSocket(`${'https:' === location.protocol ? 'wss:' : 'ws:'}//${location.host}${config.subpath}/-/notif`);
+                this.socket.onopen = _ => {
+                    // we may have missed some notifs while dc...
+                    if (this._attempts) this.forceSearch();
+                    this._attempts = 0;
+                }
+                this.socket.onclose = e => 1000 === e.code || this.socketReconnect(e.code);
+                this.socket.onerror = e => console.error(e);
+                this.socket.onmessage = e => this.pushNotif(JSON.parse(e.data));
+            }
 
-            const now = Date.now() / 1000;
-            fetch(`-/api/events?min_ts=${now - QUERY_DEFAULT_BACKRANGE}&max_ts=${now}`)
-                .then(r => r.json())
-                .then(/** @param {{[id: string]: any[]}} r */ r => {
-                    const push = this.pushNotif.bind(this);
-                    Object
-                        .entries(r)
-                        .flatMap(([id, runs]) => runs.map(run => ({ id, ...run })))
-                        .sort((a, b) => a.ts - b.ts)
-                        .forEach(push);
-                    hold_notifs_until_old_fetched.forEach(push);
-                    hold_notifs_until_old_fetched.length = 0;
-                    this.socket.onmessage = e => push(JSON.parse(e.data));
-                });
-
-            this.tags.onchange = _ => {
-                for (const it of this.list.children)
-                    it.style.display = this._activeFilter(it.notif) ? '' : 'none';
-            };
             this.force_search.onclick = this.forceSearch.bind(this);
+
+            setTimeout(() => {
+                this.tags_all.onchange = this.tags_any.onchange = this.tags_none.onchange = _ => {
+                    let count = 0;
+                    for (const it of this.list.children) {
+                        it.style.display = count < config.notif_limit && this._activeFilter(it.notif) ? '' : 'none';
+                        count+= !it.style.display;
+                    }
+                    if (count < config.notif_limit) this.forceSearch()
+                };
+                this.forceSearch();
+            }, 1);
         }
 
         _attempts = 0;
         socketReconnect() {
-            if (this._attempts++ < 5) {
-                console.warn("ws dc, re in 10s: " + this._attempts);
+            // _attempts resets in onopen
+            if (this.socket && this._attempts++ < 5) {
+                if (1 == this._attempts) console.warn("ws dc, re");
+                else console.warn("ws dc, re in 10s: " + this._attempts);
                 setTimeout(() => {
                     const niw = new WebSocket(this.socket.url);
                     niw.onopen = this.socket.onopen;
@@ -102,42 +108,57 @@
                     niw.onmessage = this.socket.onmessage;
                     this.socket.onopen = this.socket.onclose = this.socket.onerror = this.socket.onmessage = null;
                     this.socket = niw;
-                }, 10000);
+                }, 1 == this._attempts ? 1 : 10000);
             } else console.error("could not reconnect");
         }
 
         /** @param {Notif} notif */
         _activeFilter(notif) {
-            // no filter at all
-            if (!this.tags.current_tags.size) return true;
-            return (
-                !this.tags.current_has_positive_tags                         // no positive tags in the set
-                || notif.tags.some(t => this.tags.current_tags.has(t))       // OR any notif.tag in the set
-                || this.tags.current_tags.has(notif.runid)                   // OR consider runid as a tag positively only
-            ) && !notif.tags.some(t => this.tags.current_tags.has('-' + t)); // AND none of the tag is present negatively
+            return (!this.min_date.valueAsDate || this.min_date.valueAsDate <= notif.date)
+                && (!this.max_date.valueAsDate || notif.date <= this.max_date.valueAsDate)
+                && this.tags_all.current_tags.isSubsetOf(notif.tags)
+                && (!this.tags_any.current_tags.size || this.tags_any.current_tags.intersection(notif.tags).size || this.tags_any.current_tags.has(notif.runid))
+                && !this.tags_none.current_tags.intersection(notif.tags).size;
         }
 
         pushNotif({ id, runid, ts, tags }) {
-            this.tags.updateAllTags(tags);
+            const date = new Date(ts * 1000);
+            // sort insert by date
+            /** @type {NotifListItemCE} */
+            let before = this.list.firstElementChild;
+            while (before && date <= before.notif.date) {
+                // deduplicate
+                if (runid == before.notif.runid) return;
+                before = before.nextElementSibling;
+            }
+            TagComboBoxCE.updateAllTags(tags);
             /** @type {NotifListItemCE} */
             const it = document.createElement(NotifListItemCE.tag);
-            it.setNotif({ id, runid, date: new Date(ts * 1000), tags });
+            it.setNotif({ id, runid, date, tags: new Set(tags) });
             it.style.display = this._activeFilter(it.notif) ? '' : 'none';
-            this.list.prepend(it);
-            if (NOTIF_LIMIT < this.list.childElementCount)
-                this.list.lastElementChild.remove();
+            this.list.insertBefore(it, before);
+            let visible = this.list.childElementCount - this.list.querySelectorAll('notif-list-item[style*=display]').length;
+            // reached limit: remove 1 visible and all hidden after it
+            if (config.notif_limit < visible) {
+                while (this.list.lastElementChild && this.list.lastElementChild.style.display)
+                    this.list.lastElementChild.remove();
+                this.list.lastElementChild && this.list.lastElementChild.remove();
+            }
         }
 
         forceSearch() {
-            const url = new URL(`${location.origin}${SUBPATH}/-/api/events`);
+            const url = new URL(`${location.origin}${config.subpath}/-/api/events`);
             const now = Date.now() / 1000;
-            url.searchParams.append('min_ts', this.min_date.valueAsDate / 1000 || now - QUERY_DEFAULT_BACKRANGE);
+            url.searchParams.append('min_ts', this.min_date.valueAsDate / 1000 || now - config.query_default_backrange);
             url.searchParams.append('max_ts', this.max_date.valueAsDate / 1000 || now);
-            for (const tag of this.tags.current_tags) if ('-' != tag[0]) url.searchParams.append('any_tag', tag);
-
-            fetch(url)
-                .then(r => r.json())
-                .then(r => console.dir(r)); // TODO
+            for (const tag of this.tags_all.current_tags) url.searchParams.append('all', tag);
+            for (const tag of this.tags_any.current_tags) url.searchParams.append('any', tag);
+            for (const tag of this.tags_none.current_tags) url.searchParams.append('none', tag);
+            fetch(url).then(r => r.json()).then(/** @param {{[id: string]: any[]}} list */ list => Object
+                .entries(list)
+                .flatMap(([id, runs]) => runs.map(run => ({ id, ...run })))
+                .sort((a, b) => a.ts - b.ts)
+                .forEach(this.pushNotif.bind(this)));
         }
     }
 
@@ -153,15 +174,14 @@
         }
 
         /** @param {string} tag */
-        setTag(tag) {
+        /** @param {TagComboBoxCE?} combo_box */
+        setTag(tag, combo_box) {
             this.tag = tag;
             this.style.setProperty('--tag', stableRandomColor(tag));
             this.shadowRoot.append(tag);
-            /** @type {NotifListCE} */
-            const feed = document.getElementById('feed');
-            this.onclick = e => {
+            if (combo_box) this.onclick = e => {
                 e.stopPropagation();
-                feed.tags.toggleTag(tag);
+                combo_box.toggleTag(tag);
             };
         }
     }
@@ -173,8 +193,13 @@
         /** @type {HTMLInputElement} */ text;
         /** @type {HTMLDataListElement} */ datalist;
         /** @type {Set<string>} */ current_tags = new Set;
-        /** @type {number} */ current_has_positive_tags = 0;
-        /** @type {Set<string>} */ all_known_tags = new Set;
+
+        /** @type {Set<string>} */ static all_known_tags = new Set;
+        static _lazy_all_known_tags = () => {
+            TagComboBoxCE._lazy_all_known_tags = null;
+            fetch('-/api/tags').then(r => r.json()).then(TagComboBoxCE.updateAllTags);
+        };
+        /** @type {HTMLDataListElement[]} */ static _datalists_to_update = [];
 
         constructor() {
             super();
@@ -183,9 +208,15 @@
             this.text = this.shadowRoot.getElementById('text');
             this.datalist = this.shadowRoot.getElementById('known-list');
 
-            this.text.onfocus = _ => fetch('-/api/tags')
-                .then(r => r.json())
-                .then(r => { this.text.onfocus = null; this.updateAllTags(r); });
+            const peck = t => (TagComboBoxCE.all_known_tags.add(t), this.addTag(t))
+            switch (this.id.split('-')[1]) {
+                case 'all': config.initial_search_tags.all.forEach(peck); break;
+                case 'any': config.initial_search_tags.any.forEach(peck); break;
+                case 'none': config.initial_search_tags.none.forEach(peck); break;
+            }
+
+            this.text.onfocus = _ => TagComboBoxCE._lazy_all_known_tags && TagComboBoxCE._lazy_all_known_tags();
+            TagComboBoxCE._datalists_to_update.push(this.datalist);
             this.text.parentElement.onclick = _ => this.text.focus();
             this.text.parentElement.onsubmit = e => {
                 e.preventDefault();
@@ -195,6 +226,14 @@
             this.text.onkeydown = e => {
                 if ('Backspace' === e.key && !this.text.value.length && this.current_tags.size)
                     this.deleteTag(this.text.previousElementSibling.tag);
+                if ('Tab' === e.key && this.text.value.length) {
+                    e.preventDefault();
+                    for (const tag of TagComboBoxCE.all_known_tags) if (tag.startsWith(this.text.value)) {
+                        this.addTag(tag);
+                        this.text.value = "";
+                        break;
+                    }
+                }
             };
             this.text.oninput = _ => this.text.style.width = this.text.value.length + 'ch';
         }
@@ -204,10 +243,9 @@
             tag = tag.trim();
             if (!tag.length || this.current_tags.has(tag)) return;
             this.current_tags.add(tag);
-            this.current_has_positive_tags += '-' != tag[0];
 
             const pill = document.createElement(TagPillCE.tag);
-            pill.setTag(tag);
+            pill.setTag(tag, this);
             this.text.before(pill);
             this.dispatchEvent(new Event('change'));
         }
@@ -216,7 +254,6 @@
         deleteTag(tag) {
             if (!this.current_tags.has(tag)) return;
             this.current_tags.delete(tag);
-            this.current_has_positive_tags -= '-' != tag[0];
 
             /** @type {TagPillCE} */
             let e = this.text;
@@ -231,17 +268,16 @@
         }
 
         /** @param {string[]} add_tags */
-        updateAllTags(add_tags) {
-            let hasnew = !this.all_known_tags.size;
+        static updateAllTags(add_tags) {
+            let hasnew = false;
             for (const tag of add_tags) {
-                hasnew = hasnew || this.all_known_tags.has(tag);
-                this.all_known_tags.add(tag);
-                this.all_known_tags.add('-' + tag);
+                hasnew = hasnew || !TagComboBoxCE.all_known_tags.has(tag);
+                TagComboBoxCE.all_known_tags.add(tag);
             }
-            if (hasnew) {
-                this.datalist.innerHTML = '';
-                for (const tag of this.all_known_tags)
-                    this.datalist.appendChild(document.createElement('option')).value = tag;
+            if (hasnew) for (const datalist of TagComboBoxCE._datalists_to_update) {
+                datalist.innerHTML = '';
+                for (const tag of TagComboBoxCE.all_known_tags)
+                    datalist.appendChild(document.createElement('option')).value = tag;
             }
         }
     }
@@ -320,7 +356,7 @@
         }
 
         remove() {
-            this.source.classList.remove('selected');
+            if (this.source) this.source.classList.remove('selected');
             super.remove();
         }
 
@@ -328,8 +364,9 @@
         _fetchData() {
             const pontoggle = this.data.ontoggle;
             this.data.ontoggle = null;
-            cacheFetchJSON(
-                `${SUBPATH}/-/api/data?runid=${this.source.notif.runid}`,
+            if (!config.allow_data) this.data.appendChild(document.createElement('details')).textContent = 'no';
+            else cacheFetchJSON(
+                `${config.subpath}/-/api/data?runid=${this.source.notif.runid}`,
                 { headers: { 'Authorization': `Basic ${passwordRequired()}` } })
                 .then(({ data }) => data
                     .forEach(({ key, ts, data }) => {
@@ -375,9 +412,10 @@
 
     // XXX: slap-meta
     onkeydown = e => {
-        if (e.ctrlKey && 'k' === e.key) {
+        if (e.ctrlKey && 'k' === e.key || '/' === e.key) {
             e.preventDefault();
-            document.body.firstElementChild.shadowRoot.getElementById('tags').shadowRoot.getElementById('text').focus();
+            document.body.firstElementChild.shadowRoot.getElementById('tags-all').shadowRoot.getElementById('text').focus();
         }
     };
-};
+
+}); };

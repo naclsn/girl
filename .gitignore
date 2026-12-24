@@ -3,3 +3,7 @@ __pycache__/
 .coverage
 .pytest_cache/
 htmlcov/
+coverage.lcov
+coverage.xml
+apidocs/
+ex.sqlite
