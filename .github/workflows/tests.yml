@@ -3,7 +3,7 @@ on:
   push:
   pull_request:
   workflow_call:
-    input:
+    inputs:
       artifacts: {type: boolean}
 
 permissions:
@@ -52,7 +52,7 @@ jobs:
           file: coverage.xml
           language: Python
           label: code-coverage/pytest
-      - if: ${{input.artifact}}
+      - if: ${{inputs.artifact}}
         uses: actions/upload-artifact@v7
         with:
           name: coverage-${{matrix.python-version}}
@@ -83,7 +83,7 @@ jobs:
             --intersphinx https://coolname.readthedocs.io/en/stable/objects.inv
             --warnings-as-errors
             girl
-      - if: ${{input.artifact}}
+      - if: ${{inputs.artifact}}
         uses: actions/upload-artifact@v7
         with:
           name: documentation
