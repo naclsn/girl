@@ -1,6 +1,5 @@
 name: Tests
 on:
-  push:
   pull_request:
   workflow_call:
     inputs:
@@ -77,7 +76,7 @@ jobs:
           cache: poetry
       - run: poetry install --no-interaction --no-root --with ci
       - run: >
-          pydoctor
+          poetry run pydoctor
             --docformat restructuredtext
             --intersphinx https://docs.python.org/3/objects.inv
             --intersphinx https://aiohttp.readthedocs.io/en/stable/objects.inv
